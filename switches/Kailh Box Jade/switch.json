@@ -6,19 +6,23 @@
   "order": 2,
   "specs": {
     "actuationForce": 50,
-    "tactileForce": null,
+    "tactileForce": 75,
     "bottomOutForce": 60,
     "preTravel": 1.8,
     "totalTravel": 3.6,
     "spring": "",
-    "stem": "Box, thick click bar",
-    "housing": "",
-    "pins": null,
-    "lifespan": ""
+    "stem": "POM box, thick click bar",
+    "housing": "PC / nylon",
+    "pins": 3,
+    "lifespan": "80M"
   },
-  "notes": "",
+  "notes": "Thick click bar gives a strong, crisp, typewriter-like click, fuller and punchier than a classic blue. Kailh part CPG1511F01S11. Bottom-out force, housing and pins come from kbd.news, not Kailh.",
   "sources": [
+    "http://www.kailh.com/product/Ms/Kh/581.html",
+    "https://www.kailhswitch.com/info/kailh-box-jade-and-navy-switches-34585075.html",
     "https://kbd.news/switch/Kailh-Box-Jade-365.html"
   ],
-  "docs": []
+  "docs": [
+    "http://www.kailh.com/product/Ms/Kh/581.html"
+  ]
 }

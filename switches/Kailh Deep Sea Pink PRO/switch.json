@@ -10,10 +10,10 @@
     "bottomOutForce": 45,
     "preTravel": 1.8,
     "totalTravel": 3.6,
-    "spring": "",
+    "spring": "15.2 mm",
     "stem": "POM",
     "housing": "PC / PC",
-    "pins": null,
+    "pins": 3,
     "lifespan": "100M"
   },
   "notes": "Light, silent linear switch. Full datasheet name: Deep Sea Silent Pink Keyboard Switch PRO. Bought on AliExpress as the \"Linear Whale\" variant. Bottom-out force (~45 gf) read off the force-travel curve.",
@@ -21,5 +21,7 @@
     "product-card.png",
     "https://kbd.news/switch/Kailh-Deep-Sea-PRO-Pink-Islet-Silent-158.html"
   ],
-  "docs": []
+  "docs": [
+    "https://kbd.news/switch/Kailh-Deep-Sea-PRO-Pink-Islet-Silent-158.html"
+  ]
 }

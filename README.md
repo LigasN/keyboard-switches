@@ -1,4 +1,4 @@
-# Switch comparison
+# Teeboo switches
 
 A page that compares my keyboard switches and exports print-ready PNG graphics (up to 8K, A1 at 300 dpi and beyond).
 

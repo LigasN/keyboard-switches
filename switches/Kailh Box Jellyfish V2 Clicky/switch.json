@@ -5,20 +5,24 @@
   "silent": false,
   "order": 6,
   "specs": {
-    "actuationForce": null,
-    "tactileForce": null,
+    "actuationForce": 47,
+    "tactileForce": 57,
     "bottomOutForce": null,
-    "preTravel": null,
-    "totalTravel": null,
-    "spring": "",
-    "stem": "",
-    "housing": "",
-    "pins": null,
-    "lifespan": ""
+    "preTravel": 1.8,
+    "totalTravel": 3.6,
+    "spring": "18 mm silver",
+    "stem": "Nylon box, click bar",
+    "housing": "PC / PC",
+    "pins": 5,
+    "lifespan": "100M"
   },
-  "notes": "",
+  "notes": "Fully transparent box switch with a nylon stem and a loud, crisp click; IP54 dust and splash resistant. Kailh lists it as BOX Jellyfish X (CPG1511F01S80-1); \"V2\" is a reseller label only.",
   "sources": [
+    "http://www.kailh.com/en/Products/Ks/BOXS/202.html",
+    "https://www.kailhswitch.com/mechanical-keyboard-switches/kailh-jellyfish-box-switch.html",
     "https://kineticlabs.com/switches/kailh/kailh-jellyfish-v2"
   ],
-  "docs": []
+  "docs": [
+    "http://www.kailh.com/en/Products/Ks/BOXS/202.html"
+  ]
 }

@@ -111,7 +111,7 @@ def main():
     else:
         sys.exit("No free port.")
     url = f"http://127.0.0.1:{server.server_port}/"
-    print(f"Switch comparison: {url}  (Ctrl+C to stop)")
+    print(f"Teeboo switches: {url}  (Ctrl+C to stop)")
     if "--no-browser" not in sys.argv:
         webbrowser.open(url)
     try:

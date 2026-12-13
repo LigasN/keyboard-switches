@@ -46,7 +46,7 @@ const COMPARE_METRICS = ['actuationForce', 'bottomOutForce', 'preTravel', 'total
 const $ = (id) => document.getElementById(id);
 let switches = [];
 const images = new Map(); // url -> HTMLImageElement | null
-const saved = JSON.parse(localStorage.getItem('switch-compare-en') || '{}');
+const saved = JSON.parse(localStorage.getItem('teeboo-switches') || '{}');
 let selected = new Set(saved.selected || []);
 
 // ---------- data ----------
@@ -502,12 +502,97 @@ function emptyMsg(ctx, W, H, T) {
   ctx.textAlign = 'left';
 }
 
+// ---------- backgrounds ----------
+// Procedural, so they are drawn at the target resolution and stay sharp at any size.
+function rng(seed) {
+  return () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function drawBackground(ctx, W, H, T, style, accents) {
+  ctx.fillStyle = T.bg;
+  ctx.fillRect(0, 0, W, H);
+  const u = Math.min(W, H) / 100;
+  const dark = T === THEMES.dark;
+  const rand = rng(1337);
+
+  if (style === 'aurora') {
+    // soft glows in the switches' colours
+    const n = Math.max(4, accents.length);
+    for (let i = 0; i < n; i++) {
+      const c = accents[i % accents.length];
+      const x = W * (0.05 + rand() * 0.9), y = H * (0.05 + rand() * 0.9);
+      const r = Math.max(W, H) * (0.25 + rand() * 0.25);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, hexA(c, dark ? 0.28 : 0.2));
+      g.addColorStop(1, hexA(c, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+  } else if (style === 'keycaps') {
+    // tilted field of keycap outlines, a few tinted with switch colours
+    const size = u * 7, step = u * 8.2;
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.rotate(-0.21);
+    const span = Math.hypot(W, H) / 2 + step;
+    ctx.lineWidth = Math.max(1, u * 0.12);
+    for (let gy = -span; gy < span; gy += step) {
+      const row = Math.round(gy / step);
+      for (let gx = -span + (row % 2) * step * 0.5; gx < span; gx += step) {
+        const k = rand();
+        rrect(ctx, gx, gy, size, size, size * 0.18);
+        if (k < 0.12) {
+          ctx.fillStyle = hexA(accents[Math.floor(rand() * accents.length)], dark ? 0.22 : 0.14);
+          ctx.fill();
+        }
+        ctx.strokeStyle = hexA(dark ? '#ffffff' : '#000000', dark ? 0.06 : 0.05);
+        ctx.stroke();
+        // inner top surface of the keycap
+        rrect(ctx, gx + size * 0.16, gy + size * 0.1, size * 0.68, size * 0.62, size * 0.12);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  } else if (style === 'blueprint') {
+    // engineering-drawing grid, like a switch datasheet
+    const minor = u * 2, major = minor * 5;
+    const ink = dark ? '#7fb0ff' : '#2f6fde';
+    ctx.strokeStyle = hexA(ink, dark ? 0.08 : 0.07);
+    ctx.lineWidth = Math.max(1, u * 0.05);
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += minor) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (let y = 0; y <= H; y += minor) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+    ctx.strokeStyle = hexA(ink, dark ? 0.16 : 0.13);
+    ctx.lineWidth = Math.max(1, u * 0.1);
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += major) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (let y = 0; y <= H; y += major) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+  }
+
+  if (style && style !== 'plain') {
+    // gentle vignette so the edges don't compete with the cards
+    const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.6);
+    v.addColorStop(0, hexA(T.bg, 0));
+    v.addColorStop(1, hexA(T.bg, 0.55));
+    ctx.fillStyle = v;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
 // ---------- main render ----------
 function render(ctx, W, H, opts) {
   const T = THEMES[opts.theme] || THEMES.light;
-  ctx.fillStyle = T.bg;
-  ctx.fillRect(0, 0, W, H);
   const list = switches.filter((s) => selected.has(s.folder));
+  const single = switches.find((s) => s.folder === opts.single);
+  const accents = (opts.layout === 'single' && single ? [single] : list).map(accentOf);
+  drawBackground(ctx, W, H, T, opts.bg, accents.length ? accents : ['#2f6fde']);
   if (opts.layout === 'compare') renderCompare(ctx, W, H, T, list, opts);
   else if (opts.layout === 'single') renderSingle(ctx, W, H, T, switches.find((s) => s.folder === opts.single));
   else renderPoster(ctx, W, H, T, list, opts);
@@ -524,10 +609,11 @@ function getOpts() {
   return {
     W: w, H: h,
     dpi: Math.max(72, +$('dpi').value || 300),
-    title: $('title').value.trim() || 'Switches',
+    title: $('title').value.trim() || 'Teeboo switches',
     layout: $('layout').value,
     single: $('single').value,
     theme: $('theme').value,
+    bg: $('bg').value,
     preset: preset.id,
     orient: $('orient').value,
   };
@@ -535,8 +621,8 @@ function getOpts() {
 
 function persist() {
   const o = getOpts();
-  localStorage.setItem('switch-compare-en', JSON.stringify({
-    selected: [...selected], title: o.title, layout: o.layout, single: o.single, theme: o.theme,
+  localStorage.setItem('teeboo-switches', JSON.stringify({
+    selected: [...selected], title: o.title, layout: o.layout, single: o.single, theme: o.theme, bg: o.bg,
     preset: o.preset, orient: o.orient, dpi: o.dpi, cw: $('cw').value, ch: $('ch').value,
   }));
 }
@@ -685,12 +771,12 @@ function buildPickers() {
 
 function init() {
   for (const p of PRESETS) $('preset').append(new Option(p.label, p.id));
-  for (const [id, key] of [['title', 'title'], ['layout', 'layout'], ['theme', 'theme'], ['preset', 'preset'], ['orient', 'orient'], ['dpi', 'dpi'], ['cw', 'cw'], ['ch', 'ch']]) {
+  for (const [id, key] of [['title', 'title'], ['layout', 'layout'], ['theme', 'theme'], ['bg', 'bg'], ['preset', 'preset'], ['orient', 'orient'], ['dpi', 'dpi'], ['cw', 'cw'], ['ch', 'ch']]) {
     if (saved[key] !== undefined) $(id).value = saved[key];
   }
   // URL parameters, e.g. ?layout=compare&theme=dark, take precedence
   for (const [k, v] of new URLSearchParams(location.search)) if ($(k)) $(k).value = v;
-  for (const id of ['title', 'layout', 'single', 'theme', 'preset', 'orient', 'dpi', 'cw', 'ch']) {
+  for (const id of ['title', 'layout', 'single', 'theme', 'bg', 'preset', 'orient', 'dpi', 'cw', 'ch']) {
     $(id).addEventListener('input', refresh);
   }
   $('preset').addEventListener('change', () => {
