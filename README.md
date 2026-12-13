@@ -36,3 +36,26 @@ The switch list is built from the folders on the fly. To add, remove or rename a
 Everything except the images is drawn as vectors at the target resolution, so text and bars stay sharp even at 8K. How sharp the avatar and chart look depends on the source files, so use the largest ones you can. The saved PNG has its DPI set, so print software knows the size in centimetres straight away.
 
 The values in `specs` come from manufacturer documentation where available; links are in `docs` and `sources`.
+
+## Credits & sources
+
+This is a personal, non-commercial hobby project. Everything below belongs to its authors; if you own any of it and want it removed, open an issue.
+
+**Force curves.** Every chart keeps the manufacturer's curve as published (red/black or the maker's own colours). Where a community measurement of a real switch exists, it is drawn on top in blue (dark: press, light: return).
+
+| Switch | Datasheet curve | Measured curve |
+|---|---|---|
+| Kailh Box Jade | Kailh product page | [ThereminGoat](https://github.com/ThereminGoat/force-curves/tree/main/Kailh%20Box%20Jade) |
+| Kailh Speed Copper | Kailh datasheet (KHA-PG1511) | [ThereminGoat](https://github.com/ThereminGoat/force-curves/tree/main/Kailh%20Speed%20Copper%20(Plate%20Mount)) |
+| Kailh Speed Pink | Kailh product page | [ThereminGoat](https://github.com/ThereminGoat/force-curves/tree/main/Kailh%20Speed%20Pink) |
+| NuPhy Mint | NuPhy product page | [ThereminGoat](https://github.com/ThereminGoat/force-curves/tree/main/NuPhy%20Mint) |
+| Kailh Box Jellyfish | Kailh datasheet (CPG1511F01S80-1) | none published |
+| Kailh Deep Sea Pink PRO | product card via kbd.news | none published |
+| Durock Shrimp T1 | none published | [Pylon / bluepylons](https://github.com/bluepylons/Open-Switch-Curve-Meter), CC BY 4.0 |
+| Gazzew U4 RGB V3 | none published | [Pylon / bluepylons](https://github.com/bluepylons/Open-Switch-Curve-Meter) (Boba U4 62 g), CC BY 4.0 |
+
+- **ThereminGoat** – [force-curves](https://github.com/ThereminGoat/force-curves): raw measurement data, used with credit.
+- **Pylon (bluepylons)** – [Open Switch Curve Meter](https://github.com/bluepylons/Open-Switch-Curve-Meter): measurements licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the Durock and Gazzew charts are redrawn from that data.
+- **Manufacturer datasheets** – Kailh (Kaihua Electronics) and NuPhy; the `datasheet.pdf` files in the Copper and Jellyfish folders are copies of files Kailh publishes for download.
+- **Switch photos** come from manufacturers' and sellers' product listings (the backgrounds were cut out for this page).
+- Specs were cross-checked with [kbd.news](https://kbd.news), [Milktooth](https://milktooth.com), [Kinetic Labs](https://kineticlabs.com) and sellers' descriptions; each switch's `switch.json` lists its exact sources.
