@@ -317,30 +317,59 @@ function drawCard(ctx, s, x, y, w, h, T) {
     ih -= fh + p * 0.15;
   }
 
+  // the same content as the single switch card: avatar, name, maker, badges, notes, chart, every spec
+  const fields = specFields(s);
   if (w / h > 0.95) {
-    // wide card: left column avatar + name, right column specs + chart
-    const lw = iw * 0.36, gap = p;
-    drawAvatar(ctx, s, ix, iy, lw, ih * 0.62, T);
-    const nh = drawTextBlock(ctx, s.name, ix, iy + ih * 0.65, lw, ih * 0.22, { size: ih * 0.1, color: T.text, align: 'center' });
-    drawBadges(ctx, s, ix, iy + ih * 0.65 + nh + ih * 0.03, ih * 0.065, lw, 'center');
+    // wide card: left column identity + notes, right column chart + specs
+    const lw = iw * 0.34, gap = p * 0.8;
+    let cy = iy;
+    drawAvatar(ctx, s, ix, cy, lw, ih * 0.4, T);
+    cy += ih * 0.42;
+    cy += drawIdentity(ctx, s, ix, cy, lw, ih, T);
+    if (s.notes) drawNotes(ctx, s.notes, ix, cy, lw, iy + ih - cy, ih * 0.03, T);
     const rx = ix + lw + gap, rw = iw - lw - gap;
-    drawSpecs(ctx, s, CARD_FIELDS, rx, iy, rw, ih * 0.4, 2, T);
-    drawChart(ctx, s, rx, iy + ih * 0.43, rw, ih * 0.57, T);
+    const chartH = ih * 0.48;
+    drawChart(ctx, s, rx, iy, rw, chartH, T);
+    drawSpecs(ctx, s, fields, rx, iy + chartH + ih * 0.03, rw, ih - chartH - ih * 0.03, 3, T);
   } else {
     let cy = iy;
-    const ah = ih * 0.3;
-    drawAvatar(ctx, s, ix, cy, iw, ah, T);
-    cy += ah + ih * 0.02;
-    const nh = drawTextBlock(ctx, s.name, ix, cy, iw, ih * 0.11, { size: ih * 0.055, color: T.text, align: 'center' });
-    cy += Math.max(nh, ih * 0.06) + ih * 0.015;
-    const bh = ih * 0.04;
-    drawBadges(ctx, s, ix, cy, bh, iw, 'center');
-    cy += bh + ih * 0.03;
-    const sh = ih * 0.2;
-    drawSpecs(ctx, s, CARD_FIELDS, ix, cy, iw, sh, 2, T);
-    cy += sh + ih * 0.02;
-    drawChart(ctx, s, ix, cy, iw, iy + ih - cy, T);
+    drawAvatar(ctx, s, ix, cy, iw, ih * 0.2, T);
+    cy += ih * 0.21;
+    cy += drawIdentity(ctx, s, ix, cy, iw, ih * 0.75, T, 'center');
+    const chartH = ih * 0.26;
+    drawChart(ctx, s, ix, cy, iw, chartH, T);
+    cy += chartH + ih * 0.02;
+    const rows = Math.ceil(fields.length / 3);
+    const sh = Math.min(ih * 0.065 * rows, iy + ih - cy);
+    drawSpecs(ctx, s, fields, ix, cy, iw, sh, 3, T);
+    cy += sh + ih * 0.01;
+    if (s.notes && iy + ih - cy > ih * 0.04) drawNotes(ctx, s.notes, ix, cy, iw, iy + ih - cy, ih * 0.024, T);
   }
+}
+
+// every spec that has a value, plus the core ones (shown as "—" when missing)
+const specFields = (s) => SPEC_FIELDS.filter((f) => !isEmpty(specVal(s, f.key)) || CARD_FIELDS.includes(f.key)).map((f) => f.key);
+
+// name, manufacturer and badges; returns the height used
+function drawIdentity(ctx, s, x, y, w, h, T, align = 'left') {
+  let cy = y;
+  cy += drawTextBlock(ctx, s.name, x, cy, w, h * 0.17, { size: h * 0.075, color: T.text, align, maxLines: 2 }) + h * 0.008;
+  if (s.manufacturer) {
+    ctx.fillStyle = T.muted;
+    ctx.textBaseline = 'top';
+    ctx.textAlign = align;
+    fitFont(ctx, s.manufacturer, w, h * 0.036, 500);
+    ctx.fillText(s.manufacturer, align === 'center' ? x + w / 2 : x, cy);
+    ctx.textAlign = 'left';
+    cy += h * 0.05;
+  }
+  const bh = h * 0.045;
+  drawBadges(ctx, s, x, cy, bh, w, align);
+  return cy + bh + h * 0.03 - y;
+}
+
+function drawNotes(ctx, text, x, y, w, h, size, T) {
+  drawTextBlock(ctx, text, x, y, w, h, { size, weight: 400, color: T.muted, maxLines: 30, lineHeight: 1.3 });
 }
 
 function bestGrid(n, gw, gh, gap, aspect) {
@@ -460,7 +489,7 @@ function renderSingle(ctx, W, fullH, T, s) {
     ctx.fillRect(m, fullH - m - u * 3, W - 2 * m, Math.max(1, u * 0.12));
     drawDocLine(ctx, docs, m, fullH - m - u * 2.1, W - 2 * m, u * 2, T);
   }
-  const filled = SPEC_FIELDS.filter((f) => !isEmpty(specVal(s, f.key)) || CARD_FIELDS.includes(f.key)).map((f) => f.key);
+  const filled = specFields(s);
 
   if (W >= H) {
     const lw = (W - 2 * m) * 0.36;
