@@ -638,7 +638,7 @@ function getOpts() {
   return {
     W: w, H: h,
     dpi: Math.max(72, +$('dpi').value || 300),
-    title: $('title').value.trim() || 'Teeboo switches',
+    title: $('title').value.trim() || 'Teeboo Switches',
     layout: $('layout').value,
     single: $('single').value,
     theme: $('theme').value,
