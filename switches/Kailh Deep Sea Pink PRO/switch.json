@@ -1,5 +1,5 @@
 {
-  "name": "Kailh Deep Sea Pink Islet",
+  "name": "Kailh Deep Sea Pink PRO",
   "manufacturer": "Kailh",
   "type": "linear",
   "silent": true,
@@ -7,17 +7,18 @@
   "specs": {
     "actuationForce": 37,
     "tactileForce": null,
-    "bottomOutForce": null,
+    "bottomOutForce": 45,
     "preTravel": 1.8,
     "totalTravel": 3.6,
     "spring": "",
     "stem": "POM",
     "housing": "PC / PC",
     "pins": null,
-    "lifespan": ""
+    "lifespan": "100 mln"
   },
-  "notes": "",
+  "notes": "Lekki, cichy switch liniowy. Pełna nazwa z dokumentacji: Deep Sea Silent Pink Keyboard Switch PRO. Siła dobicia (~45 gf) odczytana z wykresu siła–skok.",
   "sources": [
+    "karta-produktu.png",
     "https://kbd.news/switch/Kailh-Deep-Sea-PRO-Pink-Islet-Silent-158.html"
   ]
 }
