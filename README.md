@@ -62,6 +62,8 @@ This is a personal, non-commercial hobby project. Everything below belongs to it
 
 ## License
 
-- **Code** (`app.js`, `server.py`, `index.html` and the other source files): [MIT](LICENSE), © 2026 teeboo.
-- **My own content** (switch descriptions and data in `switch.json`, the Durock and Gazzew charts redrawn from Pylon's data, the blue measurement overlays): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). If you reuse it, credit the author with both the nick **teeboo** and a link to the profile **https://github.com/LigasN** (for example "teeboo – https://github.com/LigasN"), and say what you changed. For the redrawn charts, credit Pylon (bluepylons) as well.
-- **Third-party material** (switch photos, manufacturer datasheets and charts, the PDFs, ThereminGoat's measurements) is **not** covered by these licences. It belongs to its owners, listed under [Credits & sources](#credits--sources).
+© 2026 teeboo – https://github.com/LigasN
+
+- **Code:** [MIT](LICENSE).
+- **My own content** (switch data and descriptions, the redrawn charts and measurement overlays): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The redrawn charts use Pylon's data, so credit Pylon (bluepylons) as well.
+- **Third-party material** (photos, datasheets, ThereminGoat's measurements) is not covered. See [Credits & sources](#credits--sources).
