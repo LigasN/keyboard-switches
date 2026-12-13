@@ -6,7 +6,7 @@
   "order": 5,
   "specs": {
     "actuationForce": 50,
-    "tactileForce": null,
+    "tactileForce": 65,
     "bottomOutForce": null,
     "preTravel": 1.1,
     "totalTravel": 3.5,
@@ -16,7 +16,7 @@
     "pins": 3,
     "lifespan": "70M"
   },
-  "notes": "Clicky with a click bar instead of a click jacket and a short 1.1 mm actuation; the click is a little softer than a classic blue. Kailh publishes no force curve for this part (CPG151101D215). Stem, housing and pins are from Keychron's listing, not Kailh.",
+  "notes": "Clicky with a click bar instead of a click jacket and a short 1.1 mm actuation; the click is a little softer than a classic blue. Force curve and 65 gf click force from Kailh's product images in the seller's listing (part CPG151101D215).",
   "sources": [
     "https://www.kailhswitch.com/info/pink-switch-26586531.html",
     "https://www.keychron.com/products/kailh-speed-switch"

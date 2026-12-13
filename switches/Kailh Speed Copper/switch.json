@@ -6,7 +6,7 @@
   "order": 4,
   "specs": {
     "actuationForce": 40,
-    "tactileForce": 48,
+    "tactileForce": 50,
     "bottomOutForce": 59,
     "preTravel": 1.1,
     "totalTravel": 3.5,
@@ -16,7 +16,7 @@
     "pins": 3,
     "lifespan": "70M"
   },
-  "notes": "Soft, light tactile with a short 1.1 mm actuation, a compromise between gaming and typing. Tactile peak (~48 gf) and bottom-out (~59 gf) read off the official force-travel diagram (Kaihua drawing KHA-PG1511, part CPG151101D213).",
+  "notes": "Soft, light tactile with a short 1.1 mm actuation, a compromise between gaming and typing. Force curve from the official Kailh datasheet (drawing KHA-PG1511, part CPG151101D213); 50 gf tactile force from Kailh's product card.",
   "sources": [
     "datasheet.pdf",
     "https://www.kailhswitch.com/news/kailh-speed-switches-16036743.html",

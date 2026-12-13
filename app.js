@@ -168,7 +168,17 @@ function drawAvatar(ctx, s, x, y, w, h, T) {
   ctx.fillStyle = g;
   ctx.fillRect(x, y, w, h);
   const a = img(s.avatar);
-  if (a) drawContain(ctx, a, x + m * 0.04, y + m * 0.04, w - m * 0.08, h - m * 0.08);
+  if (a) {
+    // photos that keep their own background get rounded corners; cut-outs are unaffected
+    const bx = x + m * 0.04, by = y + m * 0.04, bw = w - m * 0.08, bh = h - m * 0.08;
+    const s = Math.min(bw / a.naturalWidth, bh / a.naturalHeight);
+    const dw = a.naturalWidth * s, dh = a.naturalHeight * s;
+    ctx.save();
+    rrect(ctx, bx + (bw - dw) / 2, by + (bh - dh) / 2, dw, dh, Math.min(dw, dh) * 0.08);
+    ctx.clip();
+    drawContain(ctx, a, bx, by, bw, bh);
+    ctx.restore();
+  }
   else placeholder(ctx, cx - m * 0.4, cy - m * 0.4, m * 0.8, m * 0.8, 'avatar.png', T);
 }
 
