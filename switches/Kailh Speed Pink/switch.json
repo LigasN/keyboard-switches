@@ -5,17 +5,19 @@
   "silent": false,
   "order": 5,
   "specs": {
-    "actuationForce": null,
+    "actuationForce": 50,
     "tactileForce": null,
     "bottomOutForce": null,
-    "preTravel": null,
-    "totalTravel": null,
+    "preTravel": 1.1,
+    "totalTravel": 3.5,
     "spring": "",
-    "stem": "",
-    "housing": "",
-    "pins": null,
+    "stem": "POM",
+    "housing": "PC / nylon PA66",
+    "pins": 3,
     "lifespan": ""
   },
   "notes": "",
-  "sources": []
+  "sources": [
+    "https://www.keychron.com/products/kailh-speed-switch"
+  ]
 }

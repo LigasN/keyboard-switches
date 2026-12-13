@@ -1,0 +1,23 @@
+{
+  "name": "NuPhy Mint",
+  "manufacturer": "NuPhy",
+  "type": "linear",
+  "silent": false,
+  "order": 8,
+  "specs": {
+    "actuationForce": 37,
+    "tactileForce": null,
+    "bottomOutForce": 42,
+    "preTravel": 2.0,
+    "totalTravel": 3.6,
+    "spring": "21 mm, jednostopniowa",
+    "stem": "",
+    "housing": "",
+    "pins": 5,
+    "lifespan": ""
+  },
+  "notes": "Oryginalne NuPhy, smarowane fabrycznie.",
+  "sources": [
+    "https://www.nuphy.com/products/nuphy-mint-switches"
+  ]
+}
