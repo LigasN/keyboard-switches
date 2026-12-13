@@ -1,0 +1,21 @@
+{
+  "name": "Kailh Speed Pink",
+  "manufacturer": "Kailh",
+  "type": "clicky",
+  "silent": false,
+  "order": 5,
+  "specs": {
+    "actuationForce": null,
+    "tactileForce": null,
+    "bottomOutForce": null,
+    "preTravel": null,
+    "totalTravel": null,
+    "spring": "",
+    "stem": "",
+    "housing": "",
+    "pins": null,
+    "lifespan": ""
+  },
+  "notes": "",
+  "sources": []
+}

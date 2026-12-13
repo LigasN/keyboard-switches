@@ -1,0 +1,21 @@
+{
+  "name": "Producent Model",
+  "manufacturer": "",
+  "type": "linear | tactile | clicky",
+  "silent": false,
+  "order": 99,
+  "specs": {
+    "actuationForce": null,
+    "tactileForce": null,
+    "bottomOutForce": null,
+    "preTravel": null,
+    "totalTravel": null,
+    "spring": "",
+    "stem": "",
+    "housing": "",
+    "pins": null,
+    "lifespan": ""
+  },
+  "notes": "",
+  "sources": []
+}

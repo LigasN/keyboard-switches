@@ -1,0 +1,23 @@
+{
+  "name": "Kailh Box Jellyfish V2 Clicky",
+  "manufacturer": "Kailh",
+  "type": "clicky",
+  "silent": false,
+  "order": 6,
+  "specs": {
+    "actuationForce": null,
+    "tactileForce": null,
+    "bottomOutForce": null,
+    "preTravel": null,
+    "totalTravel": null,
+    "spring": "",
+    "stem": "",
+    "housing": "",
+    "pins": null,
+    "lifespan": ""
+  },
+  "notes": "",
+  "sources": [
+    "https://kineticlabs.com/switches/kailh/kailh-jellyfish-v2"
+  ]
+}

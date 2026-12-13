@@ -1,0 +1,23 @@
+{
+  "name": "Gazzew U4 RGB",
+  "manufacturer": "Gazzew",
+  "type": "tactile",
+  "silent": true,
+  "order": 7,
+  "specs": {
+    "actuationForce": null,
+    "tactileForce": null,
+    "bottomOutForce": 65,
+    "preTravel": null,
+    "totalTravel": 3.6,
+    "spring": "",
+    "stem": "POM",
+    "housing": "",
+    "pins": 5,
+    "lifespan": ""
+  },
+  "notes": "",
+  "sources": [
+    "https://kbd.news/switch/GAZZEW-U4-RGB-104.html"
+  ]
+}

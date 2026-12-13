@@ -1,0 +1,678 @@
+'use strict';
+
+// ---------- konfiguracja ----------
+const FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
+
+const PRESETS = [
+  { id: '8k',  label: '8K UHD: 7680 × 4320',        w: 7680, h: 4320 },
+  { id: '4k',  label: '4K UHD: 3840 × 2160',        w: 3840, h: 2160 },
+  { id: 'a1',  label: 'A1 @ 300 dpi: 9933 × 7016',  w: 9933, h: 7016, dpi: 300 },
+  { id: 'a2',  label: 'A2 @ 300 dpi: 7016 × 4961',  w: 7016, h: 4961, dpi: 300 },
+  { id: 'a3',  label: 'A3 @ 300 dpi: 4961 × 3508',  w: 4961, h: 3508, dpi: 300 },
+  { id: 'a4',  label: 'A4 @ 300 dpi: 3508 × 2480',  w: 3508, h: 2480, dpi: 300 },
+  { id: 'fhd', label: 'Full HD: 1920 × 1080',        w: 1920, h: 1080 },
+  { id: 'custom', label: 'Własny rozmiar' },
+];
+
+const THEMES = {
+  light: { bg: '#ffffff', card: '#f4f5f7', line: '#dde1e7', text: '#14161a', muted: '#5b6472', track: '#e3e6eb' },
+  dark:  { bg: '#0f1115', card: '#181b22', line: '#2a2f3a', text: '#eef0f4', muted: '#9aa3b2', track: '#252a33' },
+};
+
+const TYPES = {
+  linear:  { label: 'LINEAR',  color: '#d9434b' },
+  tactile: { label: 'TACTILE', color: '#a8693a' },
+  clicky:  { label: 'CLICKY',  color: '#2f6fde' },
+};
+const SILENT = { label: 'SILENT', color: '#7c5cd6' };
+const UNKNOWN = { label: '?', color: '#8a929e' };
+
+const SPEC_FIELDS = [
+  { key: 'actuationForce', label: 'Siła aktywacji',  unit: 'gf' },
+  { key: 'tactileForce',   label: 'Siła bumpa / kliku', unit: 'gf' },
+  { key: 'bottomOutForce', label: 'Siła dobicia',    unit: 'gf' },
+  { key: 'preTravel',      label: 'Pre-travel',      unit: 'mm' },
+  { key: 'totalTravel',    label: 'Skok całkowity',  unit: 'mm' },
+  { key: 'spring',         label: 'Sprężyna' },
+  { key: 'stem',           label: 'Trzpień' },
+  { key: 'housing',        label: 'Obudowa' },
+  { key: 'pins',           label: 'Piny' },
+  { key: 'lifespan',       label: 'Żywotność' },
+];
+const CARD_FIELDS = ['actuationForce', 'bottomOutForce', 'preTravel', 'totalTravel', 'tactileForce', 'stem'];
+const COMPARE_METRICS = ['actuationForce', 'bottomOutForce', 'preTravel', 'totalTravel'];
+
+// ---------- stan ----------
+const $ = (id) => document.getElementById(id);
+let switches = [];
+const images = new Map(); // url -> HTMLImageElement | null
+const saved = JSON.parse(localStorage.getItem('switch-compare') || '{}');
+let selected = new Set(saved.selected || []);
+
+// ---------- dane ----------
+async function loadSwitches() {
+  setStatus('Wczytuję switche…');
+  const res = await fetch('api/switches', { cache: 'no-store' });
+  if (!res.ok) throw new Error('Brak /api/switches. Uruchom projekt przez start.bat (python server.py).');
+  switches = await res.json();
+  const known = new Set(switches.map((s) => s.folder));
+  if (!saved.selected) selected = new Set(known);
+  else selected = new Set([...selected].filter((f) => known.has(f)));
+  await Promise.all(switches.flatMap((s) => [s.avatar, s.chart]).filter(Boolean).map(loadImage));
+  buildPickers();
+  const errors = switches.filter((s) => s.error).map((s) => `${s.folder}: ${s.error}`);
+  setStatus(errors.length ? '⚠ ' + errors.join('\n') : `Wczytano ${switches.length} switchy.`, errors.length > 0);
+}
+
+function loadImage(url) {
+  if (images.has(url)) return Promise.resolve(images.get(url));
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => { images.set(url, img); resolve(img); };
+    img.onerror = () => { images.set(url, null); resolve(null); };
+    img.src = url;
+  });
+}
+const img = (url) => (url ? images.get(url) || null : null);
+
+const typeOf = (s) => TYPES[String(s.type || '').toLowerCase()] || UNKNOWN;
+const accentOf = (s) => s.accent || typeOf(s).color;
+const specVal = (s, key) => (s.specs || {})[key];
+const isEmpty = (v) => v === null || v === undefined || v === '';
+const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
+function fmt(s, field) {
+  const v = specVal(s, field.key);
+  if (isEmpty(v)) return '—';
+  if (field.unit && num(v) !== null && /^[\d.,\s]+$/.test(String(v))) return `${String(v).replace('.', ',')} ${field.unit}`;
+  return String(v);
+}
+
+// ---------- rysowanie: narzędzia ----------
+function setFont(ctx, size, weight = 400) { ctx.font = `${weight} ${size}px ${FONT}`; }
+
+function fitFont(ctx, text, maxW, size, weight = 400) {
+  setFont(ctx, size, weight);
+  const w = ctx.measureText(text).width;
+  if (w > maxW) { size *= maxW / w; setFont(ctx, size, weight); }
+  return size;
+}
+
+function wrap(ctx, text, maxW) {
+  const words = String(text).split(/\s+/);
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    const t = line ? line + ' ' + w : w;
+    if (ctx.measureText(t).width <= maxW || !line) line = t;
+    else { lines.push(line); line = w; }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+// Tekst w maks. `maxLines` liniach, zmniejszany aż się zmieści w boxie.
+function drawTextBlock(ctx, text, x, y, w, h, { size, weight = 700, color, maxLines = 2, align = 'left', lineHeight = 1.12 }) {
+  let lines;
+  for (let i = 0; i < 40; i++) {
+    setFont(ctx, size, weight);
+    lines = wrap(ctx, text, w);
+    const tooWide = lines.some((l) => ctx.measureText(l).width > w);
+    if (lines.length <= maxLines && lines.length * size * lineHeight <= h && !tooWide) break;
+    size *= 0.92;
+  }
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'top';
+  const ax = align === 'center' ? x + w / 2 : align === 'right' ? x + w : x;
+  lines.forEach((l, i) => ctx.fillText(l, ax, y + i * size * lineHeight));
+  ctx.textAlign = 'left';
+  return lines.length * size * lineHeight;
+}
+
+function rrect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2)));
+}
+
+function drawContain(ctx, image, x, y, w, h) {
+  const s = Math.min(w / image.naturalWidth, h / image.naturalHeight);
+  const dw = image.naturalWidth * s, dh = image.naturalHeight * s;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(image, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
+
+function placeholder(ctx, x, y, w, h, label, T) {
+  const m = Math.min(w, h);
+  rrect(ctx, x, y, w, h, m * 0.06);
+  ctx.save();
+  ctx.setLineDash([m * 0.03, m * 0.02]);
+  ctx.lineWidth = Math.max(1, m * 0.006);
+  ctx.strokeStyle = T.muted;
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = T.muted;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  fitFont(ctx, label, w * 0.85, m * 0.08, 600);
+  ctx.fillText(label, x + w / 2, y + h / 2);
+  ctx.textAlign = 'left';
+}
+
+function drawAvatar(ctx, s, x, y, w, h, T) {
+  const m = Math.min(w, h);
+  const cx = x + w / 2, cy = y + h / 2;
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, m * 0.55);
+  g.addColorStop(0, hexA(accentOf(s), 0.28));
+  g.addColorStop(1, hexA(accentOf(s), 0));
+  ctx.fillStyle = g;
+  ctx.fillRect(x, y, w, h);
+  const a = img(s.avatar);
+  if (a) drawContain(ctx, a, x + m * 0.04, y + m * 0.04, w - m * 0.08, h - m * 0.08);
+  else placeholder(ctx, cx - m * 0.4, cy - m * 0.4, m * 0.8, m * 0.8, 'avatar.png', T);
+}
+
+function drawChart(ctx, s, x, y, w, h, T) {
+  const m = Math.min(w, h);
+  const c = img(s.chart);
+  if (!c) return placeholder(ctx, x, y, w, h, 'chart.png: wykres z dokumentacji', T);
+  rrect(ctx, x, y, w, h, m * 0.04);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.lineWidth = Math.max(1, m * 0.004);
+  ctx.strokeStyle = T.line;
+  ctx.stroke();
+  const p = m * 0.04;
+  drawContain(ctx, c, x + p, y + p, w - 2 * p, h - 2 * p);
+}
+
+function badges(s) {
+  const b = [typeOf(s)];
+  if (s.silent) b.push(SILENT);
+  return b;
+}
+
+function drawBadges(ctx, s, x, y, h, maxW, align = 'left') {
+  const list = badges(s);
+  setFont(ctx, h * 0.55, 700);
+  const pad = h * 0.5, gap = h * 0.3;
+  const widths = list.map((b) => ctx.measureText(b.label).width + pad * 2);
+  const total = widths.reduce((a, b) => a + b, 0) + gap * (list.length - 1);
+  let k = total > maxW ? maxW / total : 1;
+  let cx = align === 'center' ? x + (maxW - total * k) / 2 : x;
+  list.forEach((b, i) => {
+    const bw = widths[i] * k;
+    rrect(ctx, cx, y, bw, h, h / 2);
+    ctx.fillStyle = b.color;
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    setFont(ctx, h * 0.55 * k, 700);
+    ctx.fillText(b.label, cx + bw / 2, y + h / 2 + h * 0.03);
+    cx += bw + gap * k;
+  });
+  ctx.textAlign = 'left';
+}
+
+function drawSpecs(ctx, s, keys, x, y, w, h, cols, T) {
+  const fields = keys.map((k) => SPEC_FIELDS.find((f) => f.key === k));
+  const rows = Math.ceil(fields.length / cols);
+  const cw = w / cols, chh = h / rows;
+  fields.forEach((f, i) => {
+    const cx = x + (i % cols) * cw, cy = y + Math.floor(i / cols) * chh;
+    const ls = Math.min(chh * 0.3, cw * 0.1);
+    const vs = Math.min(chh * 0.46, cw * 0.16);
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = T.muted;
+    fitFont(ctx, f.label.toUpperCase(), cw * 0.92, ls, 600);
+    ctx.fillText(f.label.toUpperCase(), cx, cy + chh * 0.08);
+    const v = fmt(s, f);
+    ctx.fillStyle = v === '—' ? T.muted : T.text;
+    fitFont(ctx, v, cw * 0.92, vs, 700);
+    ctx.fillText(v, cx, cy + chh * 0.08 + ls * 1.35);
+  });
+}
+
+function hexA(hex, a) {
+  const h = hex.replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+function drawHeader(ctx, x, y, w, h, T, title, right) {
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = T.text;
+  fitFont(ctx, title, w * 0.7, h * 0.62, 800);
+  ctx.fillText(title, x, y + h * 0.7);
+  ctx.fillStyle = T.muted;
+  setFont(ctx, h * 0.24, 500);
+  ctx.textAlign = 'right';
+  ctx.fillText(right, x + w, y + h * 0.7);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = T.line;
+  ctx.fillRect(x, y + h * 0.92, w, Math.max(1, h * 0.03));
+}
+
+function drawLegend(ctx, x, y, h, T) {
+  setFont(ctx, h * 0.6, 600);
+  ctx.textBaseline = 'middle';
+  let cx = x;
+  for (const t of [...Object.values(TYPES), SILENT]) {
+    ctx.fillStyle = t.color;
+    ctx.beginPath();
+    ctx.arc(cx + h * 0.35, y + h / 2, h * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = T.muted;
+    ctx.fillText(t.label, cx + h, y + h / 2);
+    cx += h * 1.6 + ctx.measureText(t.label).width;
+  }
+}
+
+const today = () => new Date().toLocaleDateString('pl-PL');
+
+// ---------- układ: plakat z kartami ----------
+function drawCard(ctx, s, x, y, w, h, T) {
+  const m = Math.min(w, h);
+  rrect(ctx, x, y, w, h, m * 0.05);
+  ctx.fillStyle = T.card;
+  ctx.fill();
+  ctx.lineWidth = Math.max(1, m * 0.004);
+  ctx.strokeStyle = T.line;
+  ctx.stroke();
+  // pasek koloru typu
+  ctx.save();
+  rrect(ctx, x, y, w, h, m * 0.05);
+  ctx.clip();
+  ctx.fillStyle = accentOf(s);
+  ctx.fillRect(x, y, w, m * 0.018);
+  ctx.restore();
+
+  const p = m * 0.06;
+  const ix = x + p, iy = y + p, iw = w - 2 * p, ih = h - 2 * p;
+
+  if (w / h > 0.95) {
+    // karta pozioma: lewa kolumna avatar + nazwa, prawa specyfikacja + wykres
+    const lw = iw * 0.36, gap = p;
+    drawAvatar(ctx, s, ix, iy, lw, ih * 0.62, T);
+    const nh = drawTextBlock(ctx, s.name, ix, iy + ih * 0.65, lw, ih * 0.22, { size: ih * 0.1, color: T.text, align: 'center' });
+    drawBadges(ctx, s, ix, iy + ih * 0.65 + nh + ih * 0.03, ih * 0.065, lw, 'center');
+    const rx = ix + lw + gap, rw = iw - lw - gap;
+    drawSpecs(ctx, s, CARD_FIELDS, rx, iy, rw, ih * 0.4, 2, T);
+    drawChart(ctx, s, rx, iy + ih * 0.43, rw, ih * 0.57, T);
+  } else {
+    let cy = iy;
+    const ah = ih * 0.3;
+    drawAvatar(ctx, s, ix, cy, iw, ah, T);
+    cy += ah + ih * 0.02;
+    const nh = drawTextBlock(ctx, s.name, ix, cy, iw, ih * 0.11, { size: ih * 0.055, color: T.text, align: 'center' });
+    cy += Math.max(nh, ih * 0.06) + ih * 0.015;
+    const bh = ih * 0.04;
+    drawBadges(ctx, s, ix, cy, bh, iw, 'center');
+    cy += bh + ih * 0.03;
+    const sh = ih * 0.2;
+    drawSpecs(ctx, s, CARD_FIELDS, ix, cy, iw, sh, 2, T);
+    cy += sh + ih * 0.02;
+    drawChart(ctx, s, ix, cy, iw, iy + ih - cy, T);
+  }
+}
+
+function bestGrid(n, gw, gh, gap, aspect) {
+  let best = null;
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols);
+    const cw = (gw - gap * (cols - 1)) / cols;
+    const ch = (gh - gap * (rows - 1)) / rows;
+    const score = Math.min(cw, ch * aspect); // jak duża wyszłaby karta o docelowych proporcjach
+    if (!best || score > best.score) best = { cols, rows, cw, ch, score };
+  }
+  return best;
+}
+
+function renderPoster(ctx, W, H, T, list, opts) {
+  const u = Math.min(W, H) / 100;
+  const m = u * 4;
+  drawHeader(ctx, m, m * 0.7, W - 2 * m, u * 9, T, opts.title, `${list.length} switchy · ${today()}`);
+  const top = m * 0.7 + u * 11.5;
+  const legendH = u * 2;
+  const gw = W - 2 * m, gh = H - top - m - legendH * 2;
+  if (!list.length) return emptyMsg(ctx, W, H, T);
+  const gap = u * 1.6;
+  const g = bestGrid(list.length, gw, gh, gap, 0.62);
+  // gdy karty wychodzą bardzo szerokie, nie rozciągaj ich bez sensu
+  const cw = Math.min(g.cw, g.ch * 2.4);
+  const offX = m + (gw - (cw * g.cols + gap * (g.cols - 1))) / 2;
+  list.forEach((s, i) => {
+    const c = i % g.cols, r = Math.floor(i / g.cols);
+    // wyśrodkuj ostatni, niepełny rząd
+    const inRow = r === g.rows - 1 ? list.length - r * g.cols : g.cols;
+    const rowOff = ((g.cols - inRow) * (cw + gap)) / 2;
+    drawCard(ctx, s, offX + rowOff + c * (cw + gap), top + r * (g.ch + gap), cw, g.ch, T);
+  });
+  drawLegend(ctx, m, H - m * 0.5 - legendH, legendH, T);
+}
+
+// ---------- układ: wykres porównawczy ----------
+function renderCompare(ctx, W, H, T, list, opts) {
+  const u = Math.min(W, H) / 100;
+  const m = u * 4;
+  drawHeader(ctx, m, m * 0.7, W - 2 * m, u * 9, T, opts.title, `porównanie parametrów · ${today()}`);
+  if (!list.length) return emptyMsg(ctx, W, H, T);
+  const top = m * 0.7 + u * 11.5;
+  const legendH = u * 2;
+  const gw = W - 2 * m, gh = H - top - m - legendH * 2;
+  const gap = u * 2;
+  const landscape = W >= H;
+  const cols = landscape ? 2 : 1, rows = landscape ? 2 : 4;
+  const pw = (gw - gap * (cols - 1)) / cols, ph = (gh - gap * (rows - 1)) / rows;
+  COMPARE_METRICS.forEach((key, i) => {
+    const px = m + (i % cols) * (pw + gap), py = top + Math.floor(i / cols) * (ph + gap);
+    drawMetricPanel(ctx, list, SPEC_FIELDS.find((f) => f.key === key), px, py, pw, ph, T);
+  });
+  drawLegend(ctx, m, H - m * 0.5 - legendH, legendH, T);
+}
+
+function drawMetricPanel(ctx, list, field, x, y, w, h, T) {
+  const mm = Math.min(w, h);
+  rrect(ctx, x, y, w, h, mm * 0.04);
+  ctx.fillStyle = T.card;
+  ctx.fill();
+  const p = mm * 0.06;
+  const ix = x + p, iw = w - 2 * p;
+  const th = h * 0.11;
+  ctx.fillStyle = T.text;
+  ctx.textBaseline = 'top';
+  fitFont(ctx, `${field.label} (${field.unit})`, iw, th * 0.75, 700);
+  ctx.fillText(`${field.label} (${field.unit})`, ix, y + p * 0.8);
+  const vals = list.map((s) => num(specVal(s, field.key)));
+  const max = Math.max(...vals.filter((v) => v !== null), 0);
+  const by = y + p * 0.8 + th * 1.15, bh = y + h - p * 0.8 - by;
+  const rh = bh / list.length;
+  const nameW = iw * 0.34, avW = Math.min(rh * 0.9, iw * 0.06);
+  const trackX = ix + avW * 1.25 + nameW, trackW = iw - (trackX - ix) - iw * 0.11;
+  list.forEach((s, i) => {
+    const ry = by + i * rh, cy = ry + rh / 2;
+    const a = img(s.avatar);
+    if (a) drawContain(ctx, a, ix, cy - avW / 2, avW, avW);
+    else { ctx.fillStyle = accentOf(s); ctx.beginPath(); ctx.arc(ix + avW / 2, cy, avW * 0.3, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = T.text;
+    ctx.textBaseline = 'middle';
+    fitFont(ctx, s.name, nameW * 0.95, rh * 0.36, 600);
+    ctx.fillText(s.name, ix + avW * 1.25, cy);
+    const barH = rh * 0.5;
+    rrect(ctx, trackX, cy - barH / 2, trackW, barH, barH / 2);
+    ctx.fillStyle = T.track;
+    ctx.fill();
+    const v = vals[i];
+    setFont(ctx, rh * 0.36, 700);
+    if (v === null || max === 0) {
+      ctx.fillStyle = T.muted;
+      ctx.fillText('brak danych', trackX + barH * 0.6, cy);
+      return;
+    }
+    const bw = Math.max(barH, (trackW * v) / (max * 1.05));
+    rrect(ctx, trackX, cy - barH / 2, bw, barH, barH / 2);
+    ctx.fillStyle = accentOf(s);
+    ctx.fill();
+    ctx.fillStyle = T.text;
+    ctx.fillText(`${String(v).replace('.', ',')}`, trackX + bw + barH * 0.4, cy);
+  });
+}
+
+// ---------- układ: karta jednego switcha ----------
+function renderSingle(ctx, W, H, T, s) {
+  if (!s) return emptyMsg(ctx, W, H, T);
+  const u = Math.min(W, H) / 100;
+  const m = u * 5;
+  ctx.fillStyle = accentOf(s);
+  ctx.fillRect(0, 0, W, u * 1.2);
+  const filled = SPEC_FIELDS.filter((f) => !isEmpty(specVal(s, f.key)) || CARD_FIELDS.includes(f.key)).map((f) => f.key);
+
+  if (W >= H) {
+    const lw = (W - 2 * m) * 0.36;
+    drawAvatar(ctx, s, m, m, lw, (H - 2 * m) * 0.6, T);
+    let cy = m + (H - 2 * m) * 0.63;
+    cy += drawTextBlock(ctx, s.name, m, cy, lw, u * 16, { size: u * 7, color: T.text, maxLines: 2 }) + u * 1;
+    if (s.manufacturer) {
+      ctx.fillStyle = T.muted; ctx.textBaseline = 'top'; setFont(ctx, u * 3, 500);
+      ctx.fillText(s.manufacturer, m, cy); cy += u * 4.5;
+    }
+    drawBadges(ctx, s, m, cy, u * 3.6, lw);
+    cy += u * 5.5;
+    if (s.notes) drawTextBlock(ctx, s.notes, m, cy, lw, H - m - cy, { size: u * 2.4, weight: 400, color: T.muted, maxLines: 8, lineHeight: 1.3 });
+    const rx = m + lw + m, rw = W - rx - m;
+    const chartH = (H - 2 * m) * 0.62;
+    drawChart(ctx, s, rx, m, rw, chartH, T);
+    drawSpecs(ctx, s, filled, rx, m + chartH + u * 3, rw, H - 2 * m - chartH - u * 3, 4, T);
+  } else {
+    const iw = W - 2 * m;
+    let cy = m;
+    drawAvatar(ctx, s, m, cy, iw, H * 0.28, T);
+    cy += H * 0.29;
+    cy += drawTextBlock(ctx, s.name, m, cy, iw, u * 16, { size: u * 8, color: T.text, align: 'center' }) + u;
+    drawBadges(ctx, s, m, cy, u * 4, iw, 'center');
+    cy += u * 7;
+    const chartH = H * 0.3;
+    drawChart(ctx, s, m, cy, iw, chartH, T);
+    cy += chartH + u * 3;
+    drawSpecs(ctx, s, filled, m, cy, iw, H - m - cy, 3, T);
+  }
+}
+
+function emptyMsg(ctx, W, H, T) {
+  ctx.fillStyle = T.muted;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  setFont(ctx, Math.min(W, H) * 0.04, 600);
+  ctx.fillText('Nie wybrano żadnego switcha', W / 2, H / 2);
+  ctx.textAlign = 'left';
+}
+
+// ---------- główny render ----------
+function render(ctx, W, H, opts) {
+  const T = THEMES[opts.theme] || THEMES.light;
+  ctx.fillStyle = T.bg;
+  ctx.fillRect(0, 0, W, H);
+  const list = switches.filter((s) => selected.has(s.folder));
+  if (opts.layout === 'compare') renderCompare(ctx, W, H, T, list, opts);
+  else if (opts.layout === 'single') renderSingle(ctx, W, H, T, switches.find((s) => s.folder === opts.single));
+  else renderPoster(ctx, W, H, T, list, opts);
+}
+
+function getOpts() {
+  const preset = PRESETS.find((p) => p.id === $('preset').value) || PRESETS[0];
+  let w = preset.id === 'custom' ? +$('cw').value : preset.w;
+  let h = preset.id === 'custom' ? +$('ch').value : preset.h;
+  w = Math.max(200, Math.min(16384, Math.round(w || 0)));
+  h = Math.max(200, Math.min(16384, Math.round(h || 0)));
+  const portrait = $('orient').value === 'portrait';
+  if ((portrait && w > h) || (!portrait && h > w)) [w, h] = [h, w];
+  return {
+    W: w, H: h,
+    dpi: Math.max(72, +$('dpi').value || 300),
+    title: $('title').value.trim() || 'Switche',
+    layout: $('layout').value,
+    single: $('single').value,
+    theme: $('theme').value,
+    preset: preset.id,
+    orient: $('orient').value,
+  };
+}
+
+function persist() {
+  const o = getOpts();
+  localStorage.setItem('switch-compare', JSON.stringify({
+    selected: [...selected], title: o.title, layout: o.layout, single: o.single, theme: o.theme,
+    preset: o.preset, orient: o.orient, dpi: o.dpi, cw: $('cw').value, ch: $('ch').value,
+  }));
+}
+
+let raf = 0;
+function refresh() {
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(() => {
+    const o = getOpts();
+    $('customWrap').hidden = o.preset !== 'custom';
+    $('singleWrap').hidden = o.layout !== 'single';
+    $('exportAll').hidden = o.layout !== 'single';
+    $('pickWrap').hidden = o.layout === 'single';
+    const cmW = ((o.W / o.dpi) * 2.54).toFixed(1), cmH = ((o.H / o.dpi) * 2.54).toFixed(1);
+    $('info').textContent = `${o.W} × ${o.H} px · ${(o.W * o.H / 1e6).toFixed(1)} Mpx · druk ${cmW} × ${cmH} cm przy ${o.dpi} dpi`;
+
+    const stage = document.querySelector('.stage');
+    const sw = stage.clientWidth - 48, sh = stage.clientHeight - 48;
+    const k = Math.min(sw / o.W, sh / o.H);
+    const cssW = Math.floor(o.W * k), cssH = Math.floor(o.H * k);
+    const dpr = window.devicePixelRatio || 1;
+    const cv = $('preview');
+    cv.style.width = cssW + 'px';
+    cv.style.height = cssH + 'px';
+    cv.width = Math.round(cssW * dpr);
+    cv.height = Math.round(cssH * dpr);
+    render(cv.getContext('2d'), cv.width, cv.height, o);
+    persist();
+  });
+}
+
+// ---------- eksport ----------
+const CRC = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+// Wstawia chunk pHYs, żeby program do druku znał DPI (np. 300 dpi → właściwy rozmiar w cm).
+async function withDpi(blob, dpi) {
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  const ppm = Math.round(dpi / 0.0254);
+  const chunk = new Uint8Array(21);
+  const dv = new DataView(chunk.buffer);
+  dv.setUint32(0, 9);
+  chunk.set([0x70, 0x48, 0x59, 0x73], 4); // "pHYs"
+  dv.setUint32(8, ppm);
+  dv.setUint32(12, ppm);
+  chunk[16] = 1; // jednostka: metr
+  dv.setUint32(17, crc32(chunk.subarray(4, 17)));
+  const ihdrEnd = 8 + 4 + 4 + 13 + 4;
+  return new Blob([buf.subarray(0, ihdrEnd), chunk, buf.subarray(ihdrEnd)], { type: 'image/png' });
+}
+
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+const slug = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+async function exportOne(o, name) {
+  const cv = document.createElement('canvas');
+  cv.width = o.W;
+  cv.height = o.H;
+  const ctx = cv.getContext('2d');
+  if (!ctx) throw new Error('Przeglądarka nie utworzyła tak dużego canvasu.');
+  render(ctx, o.W, o.H, o);
+  const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
+  cv.width = cv.height = 0; // zwolnij pamięć
+  if (!blob) throw new Error('Nie udało się zapisać PNG (za duży rozmiar?).');
+  download(await withDpi(blob, o.dpi), name);
+}
+
+async function runExport(all) {
+  const o = getOpts();
+  const buttons = [$('export'), $('exportAll')];
+  buttons.forEach((b) => (b.disabled = true));
+  try {
+    const dims = `${o.W}x${o.H}-${o.dpi}dpi`;
+    if (all) {
+      const list = switches.filter((s) => selected.has(s.folder));
+      for (const [i, s] of list.entries()) {
+        setStatus(`Renderuję ${i + 1}/${list.length}: ${s.name}…`);
+        await new Promise((r) => setTimeout(r, 30));
+        await exportOne({ ...o, single: s.folder }, `switch-${slug(s.name)}-${dims}.png`);
+      }
+    } else {
+      setStatus(`Renderuję ${o.W} × ${o.H}…`);
+      await new Promise((r) => setTimeout(r, 30));
+      const what = o.layout === 'single' ? `switch-${slug(switches.find((s) => s.folder === o.single)?.name || 'brak')}` : `switche-${o.layout}`;
+      await exportOne(o, `${what}-${dims}.png`);
+    }
+    setStatus('Gotowe. Plik jest w folderze Pobrane.');
+  } catch (e) {
+    setStatus('⚠ ' + e.message, true);
+  } finally {
+    buttons.forEach((b) => (b.disabled = false));
+  }
+}
+
+// ---------- UI ----------
+function setStatus(text, warn = false) {
+  $('status').textContent = text;
+  $('status').classList.toggle('warn', warn);
+}
+
+function buildPickers() {
+  const pick = $('pick');
+  pick.innerHTML = '';
+  const single = $('single');
+  const prev = single.value || saved.single;
+  single.innerHTML = '';
+  for (const s of switches) {
+    const label = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = selected.has(s.folder);
+    cb.onchange = () => { cb.checked ? selected.add(s.folder) : selected.delete(s.folder); refresh(); };
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    dot.style.background = accentOf(s);
+    const missing = [!s.avatar && 'avatar', !s.chart && 'wykres'].filter(Boolean);
+    label.append(cb, dot, document.createTextNode(s.name + (missing.length ? `  (brak: ${missing.join(', ')})` : '')));
+    pick.append(label);
+    single.append(new Option(s.name, s.folder));
+  }
+  if (switches.some((s) => s.folder === prev)) single.value = prev;
+  refresh();
+}
+
+function init() {
+  for (const p of PRESETS) $('preset').append(new Option(p.label, p.id));
+  for (const [id, key] of [['title', 'title'], ['layout', 'layout'], ['theme', 'theme'], ['preset', 'preset'], ['orient', 'orient'], ['dpi', 'dpi'], ['cw', 'cw'], ['ch', 'ch']]) {
+    if (saved[key] !== undefined) $(id).value = saved[key];
+  }
+  // parametry w adresie, np. ?layout=compare&theme=dark, mają pierwszeństwo
+  for (const [k, v] of new URLSearchParams(location.search)) if ($(k)) $(k).value = v;
+  for (const id of ['title', 'layout', 'single', 'theme', 'preset', 'orient', 'dpi', 'cw', 'ch']) {
+    $(id).addEventListener('input', refresh);
+  }
+  $('preset').addEventListener('change', () => {
+    const p = PRESETS.find((x) => x.id === $('preset').value);
+    if (p && p.dpi) $('dpi').value = p.dpi;
+    refresh();
+  });
+  $('toggleAll').onclick = () => {
+    selected = selected.size === switches.length ? new Set() : new Set(switches.map((s) => s.folder));
+    buildPickers();
+  };
+  $('export').onclick = () => runExport(false);
+  $('exportAll').onclick = () => runExport(true);
+  $('reload').onclick = () => { images.clear(); loadSwitches().catch((e) => setStatus('⚠ ' + e.message, true)); };
+  window.addEventListener('resize', refresh);
+  loadSwitches().catch((e) => { setStatus('⚠ ' + e.message, true); refresh(); });
+}
+
+init();
