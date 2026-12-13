@@ -17,7 +17,10 @@ const PRESETS = [
 const THEMES = {
   light: { bg: '#ffffff', card: '#f4f5f7', line: '#dde1e7', text: '#14161a', muted: '#5b6472', track: '#e3e6eb' },
   dark:  { bg: '#0f1115', card: '#181b22', line: '#2a2f3a', text: '#eef0f4', muted: '#9aa3b2', track: '#252a33' },
+  // used automatically by the cyberpunk backgrounds: glassy cards with neon edges
+  neon:  { bg: '#07060f', card: 'rgba(14, 11, 30, 0.80)', line: '#3b2d6e', text: '#f4f0ff', muted: '#a9a1d0', track: 'rgba(60, 45, 120, 0.55)', glow: true },
 };
+const CYBER_BACKGROUNDS = ['synthwave', 'circuit', 'rgb', 'rain'];
 
 const TYPES = {
   linear:  { label: 'LINEAR',  color: '#d9434b' },
@@ -261,6 +264,16 @@ function drawHeader(ctx, x, y, w, h, T, title, right) {
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = T.text;
   fitFont(ctx, title, w * 0.7, h * 0.62, 800);
+  if (T.glow) {
+    ctx.save();
+    ctx.shadowColor = '#ff2bd6';
+    ctx.shadowBlur = h * 0.35;
+    ctx.fillText(title, x, y + h * 0.7);
+    ctx.shadowColor = '#00e5ff';
+    ctx.shadowBlur = h * 0.12;
+    ctx.fillText(title, x, y + h * 0.7);
+    ctx.restore();
+  }
   ctx.fillText(title, x, y + h * 0.7);
   ctx.fillStyle = T.muted;
   setFont(ctx, h * 0.24, 500);
@@ -309,6 +322,14 @@ function drawCard(ctx, s, x, y, w, h, T) {
   ctx.lineWidth = Math.max(1, m * 0.004);
   ctx.strokeStyle = T.line;
   ctx.stroke();
+  if (T.glow) {
+    // neon edge in the switch's colour
+    ctx.save();
+    rrect(ctx, x, y, w, h, m * 0.05);
+    glowStroke(ctx, accentOf(s), m * 0.05, Math.max(1, m * 0.006), 0.9);
+    ctx.stroke();
+    ctx.restore();
+  }
   // type colour strip
   ctx.save();
   rrect(ctx, x, y, w, h, m * 0.05);
@@ -613,6 +634,14 @@ function drawBackground(ctx, W, H, T, style, accents) {
     for (let x = 0; x <= W; x += major) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
     for (let y = 0; y <= H; y += major) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
     ctx.stroke();
+  } else if (style === 'synthwave') {
+    drawSynthwave(ctx, W, H, u, rand);
+  } else if (style === 'circuit') {
+    drawCircuit(ctx, W, H, u, rand, accents);
+  } else if (style === 'rgb') {
+    drawRgbGlow(ctx, W, H, u);
+  } else if (style === 'rain') {
+    drawDataRain(ctx, W, H, u, rand);
   }
 
   if (style && style !== 'plain') {
@@ -625,9 +654,214 @@ function drawBackground(ctx, W, H, T, style, accents) {
   }
 }
 
+// ---------- cyberpunk backgrounds ----------
+const NEON = ['#ff2bd6', '#00e5ff', '#8a5cff', '#39ff88', '#ffd319'];
+
+function glowStroke(ctx, color, blur, width, alpha = 1) {
+  ctx.strokeStyle = hexA(color, alpha);
+  ctx.shadowColor = color;
+  ctx.shadowBlur = blur;
+  ctx.lineWidth = width;
+}
+
+// retro-futurist sunset over a neon grid floor
+function drawSynthwave(ctx, W, H, u, rand) {
+  const horizon = H * 0.58;
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, '#07041a');
+  sky.addColorStop(0.65, '#1d0838');
+  sky.addColorStop(1, '#4a0f5e');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, horizon);
+  const floor = ctx.createLinearGradient(0, horizon, 0, H);
+  floor.addColorStop(0, '#1a0630');
+  floor.addColorStop(1, '#05020d');
+  ctx.fillStyle = floor;
+  ctx.fillRect(0, horizon, W, H - horizon);
+
+  for (let i = 0; i < 260; i++) { // stars
+    ctx.fillStyle = `rgba(255,255,255,${0.2 + rand() * 0.6})`;
+    ctx.beginPath();
+    ctx.arc(rand() * W, rand() * horizon * 0.9, u * (0.04 + rand() * 0.12), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // striped sun
+  const r = Math.min(W, H) * 0.3, cx = W / 2, cy = horizon - r * 0.35;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, W, horizon);
+  ctx.clip();
+  const sun = ctx.createLinearGradient(0, cy - r, 0, cy + r);
+  sun.addColorStop(0, '#ffd319');
+  sun.addColorStop(0.5, '#ff2975');
+  sun.addColorStop(1, '#8c1eff');
+  ctx.globalAlpha = 0.75;
+  ctx.shadowColor = '#ff2975';
+  ctx.shadowBlur = r * 0.35;
+  ctx.fillStyle = sun;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'destination-out';
+  for (let k = 0; k < 7; k++) {
+    const t = k / 7;
+    const y = cy + r * (0.05 + t * 0.95);
+    ctx.fillRect(cx - r, y, r * 2, r * (0.02 + t * 0.07));
+  }
+  ctx.restore();
+  // refill the cut stripes with the sky colour
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-over';
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, horizon);
+  ctx.restore();
+
+  // perspective grid
+  ctx.save();
+  glowStroke(ctx, '#ff2bd6', u * 0.8, Math.max(1, u * 0.14), 0.75);
+  ctx.beginPath();
+  for (let i = 1; i <= 18; i++) {
+    const t = i / 18;
+    const y = horizon + (H - horizon) * t * t;
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+  }
+  for (let i = -24; i <= 24; i++) {
+    ctx.moveTo(cx + i * u * 1.2, horizon);
+    ctx.lineTo(cx + i * W * 0.09, H);
+  }
+  ctx.stroke();
+  glowStroke(ctx, '#00e5ff', u * 1.2, Math.max(1, u * 0.2), 0.9);
+  ctx.beginPath();
+  ctx.moveTo(0, horizon);
+  ctx.lineTo(W, horizon);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// glowing PCB traces with vias and pads
+function drawCircuit(ctx, W, H, u, rand, accents) {
+  ctx.fillStyle = '#04070f';
+  ctx.fillRect(0, 0, W, H);
+  const step = u * 2.4;
+  const colors = [...NEON.slice(0, 3), ...accents];
+  const dirs = [[1, 0], [0, 1], [1, 1], [1, -1], [-1, 0], [0, -1]];
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const traces = Math.round((W * H) / (step * step) / 14);
+  for (let t = 0; t < traces; t++) {
+    const color = colors[Math.floor(rand() * colors.length)];
+    const bright = rand() < 0.25;
+    glowStroke(ctx, color, bright ? u * 0.9 : u * 0.3, Math.max(1, u * (bright ? 0.18 : 0.11)), bright ? 0.85 : 0.28);
+    let x = Math.round((rand() * W) / step) * step;
+    let y = Math.round((rand() * H) / step) * step;
+    let [dx, dy] = dirs[Math.floor(rand() * 4)];
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    const segs = 2 + Math.floor(rand() * 4);
+    for (let s = 0; s < segs; s++) {
+      const len = (1 + Math.floor(rand() * 5)) * step;
+      x += dx * len;
+      y += dy * len;
+      ctx.lineTo(x, y);
+      // turn by 45° left or right, like routed traces
+      const i = dirs.findIndex((d) => d[0] === dx && d[1] === dy);
+      [dx, dy] = rand() < 0.5 ? dirs[(i + 1) % 4] || dirs[0] : dirs[(i + 3) % 4] || dirs[1];
+    }
+    ctx.stroke();
+    ctx.fillStyle = hexA(color, bright ? 0.95 : 0.4);
+    ctx.beginPath();
+    ctx.arc(x, y, u * (bright ? 0.35 : 0.22), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // a few via rings
+  for (let i = 0; i < traces / 6; i++) {
+    const color = colors[Math.floor(rand() * colors.length)];
+    glowStroke(ctx, color, u * 0.5, Math.max(1, u * 0.1), 0.5);
+    ctx.beginPath();
+    ctx.arc(Math.round((rand() * W) / step) * step, Math.round((rand() * H) / step) * step, u * 0.4, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// RGB underglow like a lit keyboard: rainbow light bleeding from the top and bottom edges
+function drawRgbGlow(ctx, W, H, u) {
+  ctx.fillStyle = '#06050c';
+  ctx.fillRect(0, 0, W, H);
+  const band = (y0, h, flip) => {
+    const g = ctx.createLinearGradient(0, 0, W, 0);
+    for (let i = 0; i <= 12; i++) g.addColorStop(i / 12, `hsla(${(i * 30 + (flip ? 180 : 0)) % 360}, 100%, 58%, 0.55)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, y0, W, h);
+    const fade = ctx.createLinearGradient(0, y0, 0, y0 + h);
+    fade.addColorStop(flip ? 0 : 1, 'rgba(6,5,12,0)');
+    fade.addColorStop(flip ? 1 : 0, 'rgba(6,5,12,1)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, y0, W, h);
+  };
+  band(0, H * 0.32, true);
+  band(H * 0.62, H * 0.38, false);
+  // diagonal light streaks
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 6; i++) {
+    const x = W * (i / 6 + 0.05);
+    const g = ctx.createLinearGradient(x, 0, x + W * 0.25, H);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.5, `hsla(${i * 60}, 100%, 60%, 0.07)`);
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + u * 6, 0);
+    ctx.lineTo(x + W * 0.25 + u * 6, H);
+    ctx.lineTo(x + W * 0.25, H);
+    ctx.fill();
+  }
+  ctx.restore();
+  // scanlines
+  ctx.fillStyle = 'rgba(255,255,255,0.025)';
+  for (let y = 0; y < H; y += u * 0.5) ctx.fillRect(0, y, W, Math.max(1, u * 0.12));
+}
+
+// falling columns of glyphs
+function drawDataRain(ctx, W, H, u, rand) {
+  ctx.fillStyle = '#020806';
+  ctx.fillRect(0, 0, W, H);
+  const glyphs = 'アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789ABCDEF<>{}[]=+*';
+  const size = u * 1.5, colW = size * 1.15;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  setFont(ctx, size, 600);
+  for (let x = colW / 2; x < W; x += colW) {
+    const streams = 1 + Math.floor(rand() * 2);
+    for (let k = 0; k < streams; k++) {
+      const len = 6 + Math.floor(rand() * 22);
+      const head = rand() * (H + len * size);
+      const hue = rand() < 0.8 ? '#39ff88' : '#00e5ff';
+      for (let i = 0; i < len; i++) {
+        const y = head - i * size;
+        if (y < -size || y > H) continue;
+        const a = i === 0 ? 1 : Math.max(0, 0.75 - i / len);
+        ctx.fillStyle = i === 0 ? '#e9fff2' : hexA(hue, a * 0.6);
+        ctx.shadowColor = hue;
+        ctx.shadowBlur = i === 0 ? size * 0.8 : 0;
+        ctx.fillText(glyphs[Math.floor(rand() * glyphs.length)], x, y);
+      }
+    }
+  }
+  ctx.shadowBlur = 0;
+  ctx.textAlign = 'left';
+}
+
 // ---------- main render ----------
 function render(ctx, W, H, opts) {
-  const T = THEMES[opts.theme] || THEMES.light;
+  const T = CYBER_BACKGROUNDS.includes(opts.bg) ? THEMES.neon : THEMES[opts.theme] || THEMES.light;
   const list = switches.filter((s) => selected.has(s.folder));
   const single = switches.find((s) => s.folder === opts.single);
   const accents = (opts.layout === 'single' && single ? [single] : list).map(accentOf);
