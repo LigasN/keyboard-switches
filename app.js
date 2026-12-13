@@ -803,6 +803,8 @@ function init() {
   for (const [id, key] of [['title', 'title'], ['layout', 'layout'], ['theme', 'theme'], ['bg', 'bg'], ['preset', 'preset'], ['orient', 'orient'], ['dpi', 'dpi'], ['cw', 'cw'], ['ch', 'ch']]) {
     if (saved[key] !== undefined) $(id).value = saved[key];
   }
+  // an older default title saved in the browser: bring it up to date
+  if ($('title').value === 'Teeboo switches') $('title').value = 'Teeboo Switches';
   // URL parameters, e.g. ?layout=compare&theme=dark, take precedence
   for (const [k, v] of new URLSearchParams(location.search)) if ($(k)) $(k).value = v;
   for (const id of ['title', 'layout', 'single', 'theme', 'bg', 'preset', 'orient', 'dpi', 'cw', 'ch']) {
