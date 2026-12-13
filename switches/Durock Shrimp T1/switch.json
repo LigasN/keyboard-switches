@@ -10,15 +10,19 @@
     "bottomOutForce": 67,
     "preTravel": 2.0,
     "totalTravel": 4.0,
-    "spring": "",
+    "spring": "67 g, gold-plated",
     "stem": "POM, silicone dampening ring",
     "housing": "PC / nylon",
-    "pins": null,
-    "lifespan": ""
+    "pins": 5,
+    "lifespan": "50M"
   },
-  "notes": "",
+  "notes": "Silent tactile with a sharp, early bump (~70 gf at 0.4 mm), a muted bottom-out and factory lube. Durock publishes no official datasheet; the force curve is a community measurement (Pylon) from kbd.news. Listed operating force varies by seller (40–52 gf); 40 gf matches the measured curve.",
   "sources": [
-    "https://kbd.news/switch/Durock-Silent-T1-Shrimp-213.html"
+    "https://kbd.news/switch/Durock-Silent-T1-Shrimp-213.html",
+    "https://kbd.news/pic/switch/force-curve/213.jpg",
+    "https://kprepublic.com/products/durock-shrimp-silent-tactile-t1-switch-67g-mx-switch-for-mechanical-keyboard-pc-nylon-pom-50m-factory-lubed-gold-plated-spring"
   ],
-  "docs": []
+  "docs": [
+    "https://kbd.news/switch/Durock-Silent-T1-Shrimp-213.html"
+  ]
 }

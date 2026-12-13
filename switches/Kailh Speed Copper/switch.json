@@ -5,18 +5,25 @@
   "silent": false,
   "order": 4,
   "specs": {
-    "actuationForce": null,
-    "tactileForce": null,
-    "bottomOutForce": null,
-    "preTravel": null,
-    "totalTravel": null,
-    "spring": "",
-    "stem": "",
-    "housing": "",
-    "pins": null,
-    "lifespan": ""
+    "actuationForce": 40,
+    "tactileForce": 48,
+    "bottomOutForce": 59,
+    "preTravel": 1.1,
+    "totalTravel": 3.5,
+    "spring": "Stainless steel",
+    "stem": "POM (copper)",
+    "housing": "PC / PA66",
+    "pins": 3,
+    "lifespan": "70M"
   },
-  "notes": "",
-  "sources": [],
-  "docs": []
+  "notes": "Soft, light tactile with a short 1.1 mm actuation, a compromise between gaming and typing. Tactile peak (~48 gf) and bottom-out (~59 gf) read off the official force-travel diagram (Kaihua drawing KHA-PG1511, part CPG151101D213).",
+  "sources": [
+    "datasheet.pdf",
+    "https://www.kailhswitch.com/news/kailh-speed-switches-16036743.html",
+    "https://www.kailhswitch.com/news/kailh-speed-copper-switch-35546568.html"
+  ],
+  "docs": [
+    "https://www.kailhswitch.com/info/copper-switch-26586522.html",
+    "https://datasheet.lcsc.com/datasheet/pdf/ce1bd67b362c32659cf8c036ed4aeaa8.pdf?productCode=C400235"
+  ]
 }

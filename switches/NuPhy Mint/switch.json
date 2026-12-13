@@ -11,14 +11,16 @@
     "preTravel": 2.0,
     "totalTravel": 3.6,
     "spring": "21 mm, single-stage",
-    "stem": "",
-    "housing": "",
+    "stem": "POM",
+    "housing": "PC / PA66",
     "pins": 5,
     "lifespan": ""
   },
-  "notes": "Genuine NuPhy, factory lubed.",
+  "notes": "Light, smooth linear made with Gateron, factory lubed.",
   "sources": [
     "https://www.nuphy.com/products/nuphy-mint-switches"
   ],
-  "docs": []
+  "docs": [
+    "https://www.nuphy.com/products/nuphy-mint-switches"
+  ]
 }

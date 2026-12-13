@@ -5,20 +5,24 @@
   "silent": true,
   "order": 7,
   "specs": {
-    "actuationForce": null,
+    "actuationForce": 45,
     "tactileForce": null,
     "bottomOutForce": 65,
     "preTravel": null,
     "totalTravel": 3.6,
-    "spring": "",
+    "spring": "14 mm stainless steel",
     "stem": "POM",
-    "housing": "",
+    "housing": "Gazzew proprietary blend, clear top",
     "pins": 5,
     "lifespan": ""
   },
-  "notes": "",
+  "notes": "Silent tactile with a sharp D-shaped bump right at the top of the stroke (no pre-travel), a soft, muted bottom-out and factory lube. Successor of the discontinued Boba U4 RGB. Gazzew has no official site; sold in 62/63.5/65/68 g spring options.",
   "sources": [
+    "https://milktooth.com/products/u4",
     "https://kbd.news/switch/GAZZEW-U4-RGB-104.html"
   ],
-  "docs": []
+  "docs": [
+    "https://milktooth.com/products/u4",
+    "https://kbd.news/switch/GAZZEW-U4-RGB-104.html"
+  ]
 }

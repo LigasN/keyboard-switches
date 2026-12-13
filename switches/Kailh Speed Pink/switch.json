@@ -11,14 +11,17 @@
     "preTravel": 1.1,
     "totalTravel": 3.5,
     "spring": "",
-    "stem": "POM",
-    "housing": "PC / nylon PA66",
+    "stem": "POM (pink)",
+    "housing": "PC / PA66",
     "pins": 3,
-    "lifespan": ""
+    "lifespan": "70M"
   },
-  "notes": "",
+  "notes": "Clicky with a click bar instead of a click jacket and a short 1.1 mm actuation; the click is a little softer than a classic blue. Kailh publishes no force curve for this part (CPG151101D215). Stem, housing and pins are from Keychron's listing, not Kailh.",
   "sources": [
+    "https://www.kailhswitch.com/info/pink-switch-26586531.html",
     "https://www.keychron.com/products/kailh-speed-switch"
   ],
-  "docs": []
+  "docs": [
+    "https://www.kailhswitch.com/info/pink-switch-26586531.html"
+  ]
 }
