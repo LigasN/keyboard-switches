@@ -59,3 +59,9 @@ This is a personal, non-commercial hobby project. Everything below belongs to it
 - **Manufacturer datasheets** – Kailh (Kaihua Electronics) and NuPhy; the `datasheet.pdf` files in the Copper and Jellyfish folders are copies of files Kailh publishes for download.
 - **Switch photos** come from manufacturers' and sellers' product listings (the backgrounds were cut out for this page).
 - Specs were cross-checked with [kbd.news](https://kbd.news), [Milktooth](https://milktooth.com), [Kinetic Labs](https://kineticlabs.com) and sellers' descriptions; each switch's `switch.json` lists its exact sources.
+
+## License
+
+- **Code** (`app.js`, `server.py`, `index.html` and the other source files): [MIT](LICENSE), © 2026 teeboo.
+- **My own content** (switch descriptions and data in `switch.json`, the Durock and Gazzew charts redrawn from Pylon's data, the blue measurement overlays): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). If you reuse it, credit it as **"teeboo – https://github.com/LigasN"** with a link to this repository, and say what you changed. For the redrawn charts, credit Pylon (bluepylons) as well.
+- **Third-party material** (switch photos, manufacturer datasheets and charts, the PDFs, ThereminGoat's measurements) is **not** covered by these licences. It belongs to its owners, listed under [Credits & sources](#credits--sources).
