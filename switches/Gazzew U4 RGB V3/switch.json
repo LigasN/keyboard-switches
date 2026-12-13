@@ -1,0 +1,28 @@
+{
+  "name": "Gazzew U4 RGB V3",
+  "manufacturer": "Gazzew",
+  "type": "tactile",
+  "silent": true,
+  "order": 7,
+  "specs": {
+    "actuationForce": 45,
+    "tactileForce": null,
+    "bottomOutForce": 65,
+    "preTravel": null,
+    "totalTravel": 3.6,
+    "spring": "65 g",
+    "stem": "Silent tactile, D-profile bump",
+    "housing": "Fully clear proprietary plastic",
+    "pins": 5,
+    "lifespan": ""
+  },
+  "notes": "V3 of the Gazzew RGB switch: a fully transparent housing for better SMD RGB light, keeping the feel of the Boba and V2 white-base versions. Silent tactile with a D-shaped bump and no pre-travel before it. The new proprietary plastic is very smooth and does not yellow from EVA foam off-gassing, which was a cosmetic problem of the white and pink V1. Closed clear top for SMD LEDs only; hard pins fit all hot-swap sockets and Mill-Max. Bought from MKZealots, Gazzew's only authorised seller on AliExpress, as \"Gazzew U4 RGB 65g (V3)\".",
+  "sources": [
+    "MKZealots (AliExpress) product description",
+    "https://milktooth.com/products/u4-v3",
+    "https://kbd.news/switch/GAZZEW-U4-RGB-104.html"
+  ],
+  "docs": [
+    "https://milktooth.com/products/u4-v3"
+  ]
+}
