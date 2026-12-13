@@ -24,5 +24,10 @@
   ],
   "docs": [
     "https://kbd.news/switch/Durock-Silent-T1-Shrimp-213.html"
-  ]
+  ],
+  "curve": {
+    "linkLabel": "Measured: ",
+    "linkText": "Pylon",
+    "link": "https://github.com/bluepylons/Open-Switch-Curve-Meter/blob/main/Force%20curve%20measurements/Durock-Shrimp.png"
+  }
 }

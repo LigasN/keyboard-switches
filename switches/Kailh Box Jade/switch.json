@@ -18,11 +18,16 @@
   },
   "notes": "Thick click bar gives a strong, crisp, typewriter-like click, fuller and punchier than a classic blue. Kailh part CPG1511F01S11. Force curve from Kailh's product images in the seller's listing; bottom-out force, housing and pins come from kbd.news.",
   "sources": [
-    "http://www.kailh.com/product/Ms/Kh/581.html",
+    "https://www.kailhswitch.com/mechanical-keyboard-switches/smt-key-switches/box-jade-switches.html",
     "https://www.kailhswitch.com/info/kailh-box-jade-and-navy-switches-34585075.html",
     "https://kbd.news/switch/Kailh-Box-Jade-365.html"
   ],
   "docs": [
-    "http://www.kailh.com/product/Ms/Kh/581.html"
-  ]
+    "https://www.kailhswitch.com/mechanical-keyboard-switches/smt-key-switches/box-jade-switches.html"
+  ],
+  "curve": {
+    "linkLabel": "Measured: ",
+    "linkText": "ThereminGoat",
+    "link": "https://github.com/ThereminGoat/force-curves/tree/master/Kailh%20Box%20Jade"
+  }
 }

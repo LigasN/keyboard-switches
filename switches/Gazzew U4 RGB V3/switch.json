@@ -16,7 +16,7 @@
     "pins": 5,
     "lifespan": ""
   },
-  "notes": "V3 of the Gazzew RGB switch: a fully transparent housing for better SMD RGB light, keeping the feel of the Boba and V2 white-base versions. Silent tactile with a D-shaped bump and no pre-travel before it. The new proprietary plastic is very smooth and does not yellow from EVA foam off-gassing, which was a cosmetic problem of the white and pink V1. Closed clear top for SMD LEDs only; hard pins fit all hot-swap sockets and Mill-Max. Bought from MKZealots, Gazzew's only authorised seller on AliExpress, as \"Gazzew U4 RGB 65g (V3)\".",
+  "notes": "V3 of the Gazzew RGB switch: a fully transparent housing for better SMD RGB light, keeping the feel of the Boba and V2 white-base versions. Silent tactile with a D-shaped bump and no pre-travel before it. The new proprietary plastic is very smooth and does not yellow from EVA foam off-gassing, which was a cosmetic problem of the white and pink V1. Closed clear top for SMD LEDs only; hard pins fit all hot-swap sockets and Mill-Max. Bought from MKZealots, Gazzew's only authorised seller on AliExpress, as \"Gazzew U4 RGB 65g (V3)\". Force curve: community measurement of the Boba U4 62 g by Pylon (no official curve exists for the RGB V3 65 g).",
   "sources": [
     "MKZealots (AliExpress) product description",
     "https://milktooth.com/products/u4-v3",
@@ -24,5 +24,10 @@
   ],
   "docs": [
     "https://milktooth.com/products/u4-v3"
-  ]
+  ],
+  "curve": {
+    "linkLabel": "Measured: ",
+    "linkText": "Pylon, Boba U4 62g",
+    "link": "https://github.com/bluepylons/Open-Switch-Curve-Meter/blob/main/Force%20curve%20measurements/Gazzew-Boba-U4-62g-remeasured.png"
+  }
 }

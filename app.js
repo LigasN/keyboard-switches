@@ -20,7 +20,11 @@ const THEMES = {
   // used automatically by the cyberpunk backgrounds: glassy cards with neon edges
   neon:  { bg: '#07060f', card: 'rgba(14, 11, 30, 0.80)', line: '#3b2d6e', text: '#f4f0ff', muted: '#a9a1d0', track: 'rgba(60, 45, 120, 0.55)', glow: true },
 };
-const CYBER_BACKGROUNDS = ['synthwave', 'circuit', 'rgb', 'rain'];
+const CYBER_BACKGROUNDS = ['synthwave', 'circuit', 'rgb', 'rain', 'city', 'hex', 'laser', 'nebula', 'glitch', 'equalizer'];
+// title glow matched to each background's dominant light
+const TITLE_GLOW = { synthwave: '#ff2bd6', circuit: '#00e5ff', rgb: '#a07bff', rain: '#39ff88',
+  city: '#ff2bd6', hex: '#00e5ff', laser: '#ff3d6e',
+  nebula: '#8a5cff', glitch: '#00e5ff', equalizer: '#39ff88' };
 
 const TYPES = {
   linear:  { label: 'LINEAR',  color: '#d9434b' },
@@ -188,6 +192,7 @@ function drawAvatar(ctx, s, x, y, w, h, T) {
 function drawChart(ctx, s, x, y, w, h, T) {
   const m = Math.min(w, h);
   const c = img(s.chart);
+  if (!c && s.curve) return drawCurve(ctx, s, x, y, w, h, T);
   if (!c) return placeholder(ctx, x, y, w, h, 'chart.png: force curve from the datasheet', T);
   rrect(ctx, x, y, w, h, m * 0.04);
   ctx.fillStyle = '#ffffff';
@@ -197,6 +202,62 @@ function drawChart(ctx, s, x, y, w, h, T) {
   ctx.stroke();
   const p = m * 0.04;
   drawContain(ctx, c, x + p, y + p, w - 2 * p, h - 2 * p);
+}
+
+// Force curve redrawn from data points ("curve" in switch.json), scaled to fill the panel.
+// Light grid every 0.5 mm / 10 gf, no axis labels; the source link sits in the card's link line.
+function drawCurve(ctx, s, x, y, w, h, T) {
+  const m = Math.min(w, h);
+  const cv = s.curve;
+  rrect(ctx, x, y, w, h, m * 0.04);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.lineWidth = Math.max(1, m * 0.004);
+  ctx.strokeStyle = T.line;
+  ctx.stroke();
+  const p = m * 0.05;
+  const px = x + p, py = y + p, pw = w - 2 * p, ph = h - 2 * p;
+  const all = [...(cv.down || []), ...(cv.up || [])];
+  const maxX = cv.maxX || Math.max(...all.map((q) => q[0]));
+  const maxY = cv.maxY || Math.ceil(Math.max(...all.map((q) => q[1])) / 10) * 10;
+  const X = (v) => px + (v / maxX) * pw, Y = (v) => py + ph - (Math.min(v, maxY) / maxY) * ph;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(px, py, pw, ph);
+  ctx.clip();
+  ctx.lineWidth = Math.max(1, m * 0.003);
+  ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+  ctx.beginPath();
+  for (let v = 0.5; v < maxX; v += 0.5) { ctx.moveTo(X(v), py); ctx.lineTo(X(v), py + ph); }
+  for (let v = 10; v < maxY; v += 10) { ctx.moveTo(px, Y(v)); ctx.lineTo(px + pw, Y(v)); }
+  ctx.stroke();
+  const line = (pts, color, dash) => {
+    if (!pts || !pts.length) return;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(1.5, m * 0.014);
+    ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.setLineDash(dash ? [m * 0.03, m * 0.025] : []);
+    ctx.beginPath();
+    pts.forEach(([a, b], i) => (i ? ctx.lineTo(X(a), Y(b)) : ctx.moveTo(X(a), Y(b))));
+    ctx.stroke();
+  };
+  const accent = accentOf(s);
+  line(cv.up, hexA(accent, 0.45), false);
+  line(cv.down, accent, cv.kind === 'schematic');
+  if (cv.actuation) {
+    // actuation point marker
+    const a = cv.actuation;
+    const near = (cv.down || []).reduce((b, q) => (Math.abs(q[0] - a) < Math.abs(b[0] - a) ? q : b), cv.down[0]);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = Math.max(1, m * 0.008);
+    ctx.beginPath();
+    ctx.arc(X(a), Y(near[1]), m * 0.022, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function badges(s) {
@@ -266,11 +327,9 @@ function drawHeader(ctx, x, y, w, h, T, title, right) {
   fitFont(ctx, title, w * 0.7, h * 0.62, 800);
   if (T.glow) {
     ctx.save();
-    ctx.shadowColor = '#ff2bd6';
-    ctx.shadowBlur = h * 0.35;
-    ctx.fillText(title, x, y + h * 0.7);
-    ctx.shadowColor = '#00e5ff';
-    ctx.shadowBlur = h * 0.12;
+    // one soft pass only: a hint of neon, not a halo
+    ctx.shadowColor = hexA(T.glowColor || '#39ff88', 0.4);
+    ctx.shadowBlur = h * 0.18;
     ctx.fillText(title, x, y + h * 0.7);
     ctx.restore();
   }
@@ -280,7 +339,8 @@ function drawHeader(ctx, x, y, w, h, T, title, right) {
   ctx.textAlign = 'right';
   ctx.fillText(right, x + w, y + h * 0.7);
   ctx.textAlign = 'left';
-  ctx.fillStyle = T.line;
+  // the rule under the title takes the same colour as the title glow
+  ctx.fillStyle = T.glowColor ? hexA(T.glowColor, 0.55) : T.line;
   ctx.fillRect(x, y + h * 0.92, w, Math.max(1, h * 0.03));
 }
 
@@ -297,20 +357,76 @@ function drawLegend(ctx, x, y, h, T) {
     ctx.fillText(t.label, cx + h, y + h / 2);
     cx += h * 1.6 + ctx.measureText(t.label).width;
   }
+  // how to read the force curves
+  cx += h * 1.2;
+  ctx.fillStyle = T.line;
+  ctx.fillRect(cx, y + h * 0.1, Math.max(1, h * 0.06), h * 0.8);
+  cx += h * 1.2;
+  const key = [
+    { color: ['#dc1e28', '#1a1a1a'], label: 'manufacturer datasheet (red/black or own colours)' },
+    { color: '#1464e6', label: 'measured: press' },
+    { color: '#78aff5', label: 'measured: return' },
+  ];
+  ctx.fillStyle = T.muted;
+  ctx.fillText('FORCE CURVES:', cx, y + h / 2);
+  cx += ctx.measureText('FORCE CURVES:').width + h * 0.8;
+  for (const k of key) {
+    // sample on a white chip, like the chart panels
+    rrect(ctx, cx - h * 0.25, y + h * 0.18, h * 1.9, h * 0.64, h * 0.2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    // a datasheet sample shows both of its colours side by side
+    const cols = [].concat(k.color);
+    ctx.lineWidth = h * 0.22;
+    ctx.lineCap = 'butt';
+    cols.forEach((c, i) => {
+      const seg = (h * 1.4) / cols.length;
+      ctx.strokeStyle = c;
+      ctx.beginPath();
+      ctx.moveTo(cx + i * seg, y + h / 2);
+      ctx.lineTo(cx + (i + 1) * seg, y + h / 2);
+      ctx.stroke();
+    });
+    ctx.fillStyle = T.muted;
+    ctx.fillText(k.label, cx + h * 1.8, y + h / 2);
+    cx += h * 2.6 + ctx.measureText(k.label).width;
+  }
+  setFont(ctx, h * 0.5, 500);
+  const note = 'upper line is the press, lower the return; measured = one real switch tested by ThereminGoat or Pylon';
+  if (cx + ctx.measureText(note).width < ctx.canvas.width - x) ctx.fillText(note, cx, y + h / 2);
 }
 
 const today = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-// Documentation links: the "docs" field in switch.json (a string or a list).
-const docLinks = (s) => [].concat(s.docs || []).filter(Boolean).map(String);
+// Links shown under a card: the "docs" field in switch.json (a string or a list),
+// plus the source of a redrawn curve. Each is { prefix, url }.
+const docLinks = (s) => [
+  ...[].concat(s.docs || []).filter(Boolean).map((url, i) => ({ prefix: i ? '' : 'Datasheet: ', url: String(url) })),
+  ...(s.curve && (s.curve.link || s.curve.linkLabel)
+    ? [{ prefix: s.curve.linkLabel || 'Curve: ', url: s.curve.link || '', text: s.curve.linkText }] : []),
+];
 const shortUrl = (u) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 
-function drawDocLine(ctx, docs, x, y, w, h, T, prefix = 'Datasheet: ') {
-  const text = prefix + docs.map(shortUrl).join('  ·  ');
-  ctx.fillStyle = T.muted;
+// Clickable areas collected while rendering; the preview turns them into links.
+let linkAreas = [];
+
+function drawDocLine(ctx, docs, x, y, w, h, T) {
+  const SEP = '  ·  ';
+  const text = docs.map((d) => d.prefix + (d.text || shortUrl(d.url))).join(SEP);
   ctx.textBaseline = 'top';
   fitFont(ctx, text, w, h, 500);
-  ctx.fillText(text, x, y);
+  let cx = x;
+  docs.forEach((d, i) => {
+    if (i) { ctx.fillStyle = T.muted; ctx.fillText(SEP, cx, y); cx += ctx.measureText(SEP).width; }
+    ctx.fillStyle = T.muted;
+    ctx.fillText(d.prefix, cx, y);
+    cx += ctx.measureText(d.prefix).width;
+    const label = d.text || shortUrl(d.url), lw = ctx.measureText(label).width;
+    ctx.fillStyle = T.text;
+    ctx.fillText(label, cx, y);
+    if (d.url) linkAreas.push({ x: cx, y: y - h * 0.2, w: lw, h: h * 1.4, url: d.url });
+    cx += lw;
+  });
 }
 
 // ---------- layout: poster with cards ----------
@@ -418,7 +534,7 @@ function bestGrid(n, gw, gh, gap, aspect) {
 function renderPoster(ctx, W, H, T, list, opts) {
   const u = Math.min(W, H) / 100;
   const m = u * 4;
-  drawHeader(ctx, m, m * 0.7, W - 2 * m, u * 9, T, opts.title, `${list.length} switches · ${today()}`);
+  drawHeader(ctx, m, m * 0.7, W - 2 * m, u * 9, T, opts.title, '');
   const top = m * 0.7 + u * 11.5;
   const legendH = u * 2;
   const gw = W - 2 * m, gh = H - top - m - legendH * 2;
@@ -442,7 +558,7 @@ function renderPoster(ctx, W, H, T, list, opts) {
 function renderCompare(ctx, W, H, T, list, opts) {
   const u = Math.min(W, H) / 100;
   const m = u * 4;
-  drawHeader(ctx, m, m * 0.7, W - 2 * m, u * 9, T, opts.title, `spec comparison · ${today()}`);
+  drawHeader(ctx, m, m * 0.7, W - 2 * m, u * 9, T, opts.title, '');
   if (!list.length) return emptyMsg(ctx, W, H, T);
   const top = m * 0.7 + u * 11.5;
   const legendH = u * 2;
@@ -634,6 +750,28 @@ function drawBackground(ctx, W, H, T, style, accents) {
     for (let x = 0; x <= W; x += major) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
     for (let y = 0; y <= H; y += major) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
     ctx.stroke();
+  } else if (style === 'topo') {
+    drawTopo(ctx, W, H, u, rand, accents, dark);
+  } else if (style === 'halftone') {
+    drawHalftone(ctx, W, H, u, accents, dark);
+  } else if (style === 'stripes') {
+    drawStripes(ctx, W, H, u, accents, dark);
+  } else if (style === 'waves') {
+    drawWaves(ctx, W, H, u, rand, accents, dark);
+  } else if (style === 'cubes') {
+    drawCubes(ctx, W, H, u, rand, accents, dark);
+  } else if (style === 'nebula') {
+    drawNebula(ctx, W, H, u, rand);
+  } else if (style === 'glitch') {
+    drawGlitch(ctx, W, H, u, rand);
+  } else if (style === 'equalizer') {
+    drawEqualizer(ctx, W, H, u, rand);
+  } else if (style === 'city') {
+    drawCity(ctx, W, H, u, rand);
+  } else if (style === 'hex') {
+    drawHexMesh(ctx, W, H, u, rand, accents);
+  } else if (style === 'laser') {
+    drawLasers(ctx, W, H, u, rand);
   } else if (style === 'synthwave') {
     drawSynthwave(ctx, W, H, u, rand);
   } else if (style === 'circuit') {
@@ -651,6 +789,117 @@ function drawBackground(ctx, W, H, T, style, accents) {
     v.addColorStop(1, hexA(T.bg, 0.55));
     ctx.fillStyle = v;
     ctx.fillRect(0, 0, W, H);
+  }
+}
+
+// contour lines around a few "hills", like a topographic map
+function drawTopo(ctx, W, H, u, rand, accents, dark) {
+  const hills = 5;
+  ctx.save();
+  ctx.lineWidth = Math.max(1, u * 0.09);
+  for (let h = 0; h < hills; h++) {
+    const cx = W * (0.05 + rand() * 0.9), cy = H * (0.05 + rand() * 0.9);
+    const ph = [rand() * 6.28, rand() * 6.28, rand() * 6.28];
+    const color = accents[h % accents.length];
+    const rings = 14 + Math.floor(rand() * 8);
+    for (let k = 1; k <= rings; k++) {
+      const r = k * u * 3.2;
+      ctx.strokeStyle = k % 5 === 0 ? hexA(color, dark ? 0.32 : 0.24) : hexA(dark ? '#ffffff' : '#000000', dark ? 0.07 : 0.06);
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const a = (i / 120) * Math.PI * 2;
+        const wob = 1 + 0.14 * Math.sin(3 * a + ph[0] + k * 0.15) + 0.07 * Math.sin(5 * a + ph[1]) + 0.04 * Math.sin(8 * a + ph[2] - k * 0.2);
+        const x = cx + Math.cos(a) * r * wob, y = cy + Math.sin(a) * r * wob * 0.8;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// halftone dots growing towards two corners, tinted with switch colours
+function drawHalftone(ctx, W, H, u, accents, dark) {
+  const step = u * 1.6, diag = Math.hypot(W, H);
+  const c1 = accents[0], c2 = accents[accents.length - 1];
+  for (let y = step / 2; y < H; y += step) {
+    for (let x = step / 2 + ((y / step) % 2 ? step / 2 : 0); x < W; x += step) {
+      const t1 = 1 - Math.hypot(x, y) / (diag * 0.6);
+      const t2 = 1 - Math.hypot(W - x, H - y) / (diag * 0.6);
+      const t = Math.max(t1, t2);
+      if (t <= 0) continue;
+      ctx.fillStyle = hexA(t1 > t2 ? c1 : c2, dark ? 0.35 : 0.25);
+      ctx.beginPath();
+      ctx.arc(x, y, step * 0.48 * t, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+// wide diagonal bands in the switch colours
+function drawStripes(ctx, W, H, u, accents, dark) {
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.rotate(-0.5);
+  const span = Math.hypot(W, H), band = u * 9;
+  let i = 0;
+  for (let x = -span / 2; x < span / 2; x += band * 1.6, i++) {
+    const g = ctx.createLinearGradient(0, -span / 2, 0, span / 2);
+    const c = accents[i % accents.length];
+    g.addColorStop(0, hexA(c, 0));
+    g.addColorStop(0.5, hexA(c, dark ? 0.2 : 0.13));
+    g.addColorStop(1, hexA(c, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(x, -span / 2, band * (0.4 + (i % 3) * 0.3), span);
+  }
+  ctx.restore();
+}
+
+// bundles of flowing lines, like silk ribbons
+function drawWaves(ctx, W, H, u, rand, accents, dark) {
+  ctx.save();
+  ctx.lineWidth = Math.max(1, u * 0.08);
+  const bundles = Math.max(3, Math.min(5, accents.length));
+  for (let b = 0; b < bundles; b++) {
+    const c = accents[b % accents.length];
+    const y0 = H * (0.1 + (b / bundles) * 0.85), amp = H * (0.06 + rand() * 0.08);
+    const f1 = (1 + rand() * 1.5) * Math.PI * 2 / W, f2 = (2 + rand() * 2) * Math.PI * 2 / W, ph = rand() * 6.28;
+    for (let k = 0; k < 24; k++) {
+      ctx.strokeStyle = hexA(c, (dark ? 0.22 : 0.16) * (1 - Math.abs(k - 12) / 13));
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += u * 0.8) {
+        const y = y0 + Math.sin(x * f1 + ph + k * 0.05) * amp + Math.sin(x * f2 - ph) * amp * 0.3 + k * u * 0.45;
+        x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// isometric cube pattern with a few tinted cubes
+function drawCubes(ctx, W, H, u, rand, accents, dark) {
+  const s = u * 4, hw = s * Math.sqrt(3) / 2;
+  const base = dark ? '#ffffff' : '#000000';
+  ctx.lineWidth = Math.max(1, u * 0.06);
+  for (let row = 0, y = -s; y < H + s; row++, y += s * 1.5) {
+    for (let x = row % 2 ? hw : 0; x < W + hw * 2; x += hw * 2) {
+      const tint = rand() < 0.08 ? accents[Math.floor(rand() * accents.length)] : null;
+      const faces = [
+        [[x, y], [x + hw, y - s / 2], [x, y - s], [x - hw, y - s / 2]],
+        [[x, y], [x - hw, y - s / 2], [x - hw, y + s / 2], [x, y + s]],
+        [[x, y], [x + hw, y - s / 2], [x + hw, y + s / 2], [x, y + s]],
+      ];
+      faces.forEach((f, i) => {
+        ctx.beginPath();
+        f.forEach(([px, py], j) => (j ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+        ctx.closePath();
+        ctx.fillStyle = tint ? hexA(tint, (dark ? 0.3 : 0.2) * [1, 0.6, 0.35][i]) : hexA(base, (dark ? 0.035 : 0.025) * [1.6, 0.6, 1][i]);
+        ctx.fill();
+        ctx.strokeStyle = hexA(base, dark ? 0.05 : 0.04);
+        ctx.stroke();
+      });
+    }
   }
 }
 
@@ -829,6 +1078,221 @@ function drawRgbGlow(ctx, W, H, u) {
   for (let y = 0; y < H; y += u * 0.5) ctx.fillRect(0, y, W, Math.max(1, u * 0.12));
 }
 
+// layered skyline with lit windows under a neon haze
+function drawCity(ctx, W, H, u, rand) {
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#05030f');
+  sky.addColorStop(0.55, '#1a0a35');
+  sky.addColorStop(1, '#3a0b46');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+  // moon
+  ctx.save();
+  ctx.shadowColor = '#00e5ff';
+  ctx.shadowBlur = u * 6;
+  ctx.fillStyle = 'rgba(200,250,255,0.55)';
+  ctx.beginPath();
+  ctx.arc(W * 0.78, H * 0.2, u * 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  const layers = [
+    { base: 0.55, top: 0.3, color: '#140a2a', win: 0.08, w: [3, 7] },
+    { base: 0.7, top: 0.42, color: '#0d0720', win: 0.16, w: [4, 9] },
+    { base: 1.0, top: 0.6, color: '#06040f', win: 0.3, w: [5, 12] },
+  ];
+  for (const L of layers) {
+    let x = -u * 2;
+    while (x < W) {
+      const bw = u * (L.w[0] + rand() * (L.w[1] - L.w[0]));
+      const top = H * (L.top + rand() * (L.base - L.top) * 0.6);
+      ctx.fillStyle = L.color;
+      ctx.fillRect(x, top, bw, H - top);
+      // windows
+      const ws = u * 0.7;
+      for (let wy = top + ws; wy < H - ws; wy += ws * 1.8) {
+        for (let wx = x + ws * 0.6; wx < x + bw - ws; wx += ws * 1.6) {
+          if (rand() > L.win) continue;
+          ctx.fillStyle = hexA(NEON[Math.floor(rand() * 3)], 0.25 + rand() * 0.5);
+          ctx.fillRect(wx, wy, ws * 0.8, ws * 0.9);
+        }
+      }
+      // neon edge on some roofs
+      if (rand() < 0.35) {
+        ctx.save();
+        glowStroke(ctx, NEON[Math.floor(rand() * NEON.length)], u * 1.2, Math.max(1, u * 0.18), 0.9);
+        ctx.beginPath();
+        ctx.moveTo(x, top);
+        ctx.lineTo(x + bw, top);
+        ctx.stroke();
+        ctx.restore();
+      }
+      x += bw + u * rand() * 0.8;
+    }
+  }
+  // ground haze
+  const haze = ctx.createLinearGradient(0, H * 0.75, 0, H);
+  haze.addColorStop(0, 'rgba(255,43,214,0)');
+  haze.addColorStop(1, 'rgba(255,43,214,0.18)');
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, H * 0.75, W, H * 0.25);
+}
+
+// honeycomb mesh with a few glowing cells
+function drawHexMesh(ctx, W, H, u, rand, accents) {
+  ctx.fillStyle = '#050710';
+  ctx.fillRect(0, 0, W, H);
+  const r = u * 3, hw = Math.sqrt(3) * r;
+  const colors = [NEON[1], NEON[2], ...accents];
+  const hex = (cx, cy, rr) => {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI / 6 + (i * Math.PI) / 3;
+      const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.closePath();
+  };
+  ctx.save();
+  for (let row = 0, cy = 0; cy < H + r; row++, cy += r * 1.5) {
+    for (let cx = row % 2 ? hw / 2 : 0; cx < W + hw; cx += hw) {
+      const k = rand();
+      if (k < 0.06) {
+        const c = colors[Math.floor(rand() * colors.length)];
+        ctx.fillStyle = hexA(c, 0.18);
+        hex(cx, cy, r * 0.92);
+        ctx.fill();
+        glowStroke(ctx, c, u * 1.2, Math.max(1, u * 0.16), 0.9);
+      } else {
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(120,150,255,0.10)';
+        ctx.lineWidth = Math.max(1, u * 0.08);
+        hex(cx, cy, r * 0.92);
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// crossing laser beams in smoky dark
+function drawLasers(ctx, W, H, u, rand) {
+  ctx.fillStyle = '#07040a';
+  ctx.fillRect(0, 0, W, H);
+  // smoke
+  for (let i = 0; i < 8; i++) {
+    const x = rand() * W, y = rand() * H, r = Math.max(W, H) * (0.15 + rand() * 0.2);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(120,60,160,0.10)');
+    g.addColorStop(1, 'rgba(120,60,160,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+  const sources = [[0, 0], [W, 0], [0, H], [W, H], [W / 2, 0], [W / 2, H]];
+  const colors = ['#ff3d6e', '#00e5ff', '#39ff88', '#ff2bd6'];
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 26; i++) {
+    const [sx, sy] = sources[Math.floor(rand() * sources.length)];
+    const tx = rand() * W, ty = rand() * H;
+    const len = Math.hypot(W, H) * 1.5, a = Math.atan2(ty - sy, tx - sx);
+    const c = colors[i % colors.length];
+    // wide soft beam, then a thin hot core
+    glowStroke(ctx, c, u * 2, u * 0.6, 0.12);
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx + Math.cos(a) * len, sy + Math.sin(a) * len);
+    ctx.stroke();
+    glowStroke(ctx, c, u * 0.8, Math.max(1, u * 0.1), 0.7);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// coloured gas clouds and stars
+function drawNebula(ctx, W, H, u, rand) {
+  ctx.fillStyle = '#04030b';
+  ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const hues = ['#8a5cff', '#ff2bd6', '#00e5ff', '#3d5cff'];
+  for (let i = 0; i < 22; i++) {
+    const x = W * (0.1 + rand() * 0.8), y = H * (0.5 + (rand() - 0.5) * 0.7 + Math.sin(x / W * 6) * 0.1);
+    const r = Math.max(W, H) * (0.06 + rand() * 0.18);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    const c = hues[Math.floor(rand() * hues.length)];
+    g.addColorStop(0, hexA(c, 0.16));
+    g.addColorStop(1, hexA(c, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+  ctx.restore();
+  const stars = Math.round((W * H) / (u * u) / 12);
+  for (let i = 0; i < stars; i++) {
+    const big = rand() < 0.03;
+    ctx.fillStyle = `rgba(255,255,255,${0.25 + rand() * 0.6})`;
+    ctx.shadowColor = '#bfe9ff';
+    ctx.shadowBlur = big ? u * 0.8 : 0;
+    ctx.beginPath();
+    ctx.arc(rand() * W, rand() * H, u * (big ? 0.18 : 0.03 + rand() * 0.07), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+}
+
+// broken-signal blocks with RGB channel shift
+function drawGlitch(ctx, W, H, u, rand) {
+  ctx.fillStyle = '#05050a';
+  ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 70; i++) {
+    const y = rand() * H, h = u * (0.2 + rand() * (rand() < 0.2 ? 4 : 1.2));
+    const x = rand() * W * 0.8, w = W * (0.05 + rand() * 0.4);
+    const shift = u * (0.3 + rand() * 1.2);
+    const a = 0.05 + rand() * 0.12;
+    ctx.fillStyle = `rgba(255,40,90,${a})`;
+    ctx.fillRect(x - shift, y, w, h);
+    ctx.fillStyle = `rgba(0,229,255,${a})`;
+    ctx.fillRect(x + shift, y, w, h);
+    if (rand() < 0.3) {
+      ctx.fillStyle = `rgba(255,255,255,${a * 0.6})`;
+      ctx.fillRect(x, y + h * 0.4, w * 0.6, Math.max(1, u * 0.08));
+    }
+  }
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,0.02)';
+  for (let y = 0; y < H; y += u * 0.4) ctx.fillRect(0, y, W, Math.max(1, u * 0.1));
+}
+
+// glowing audio equalizer bars along the bottom, mirrored at the top
+function drawEqualizer(ctx, W, H, u, rand) {
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#04060c');
+  bg.addColorStop(1, '#071410');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  const bw = u * 1.4, gap = u * 0.5, seg = u * 0.7;
+  ctx.save();
+  let phase = rand() * 6.28;
+  for (let x = gap, i = 0; x < W; x += bw + gap, i++) {
+    const level = 0.15 + 0.55 * Math.abs(Math.sin(i * 0.17 + phase)) * (0.5 + rand() * 0.5);
+    const n = Math.floor((H * level * 0.5) / seg);
+    for (let k = 0; k < n; k++) {
+      const t = k / (H * 0.35 / seg);
+      const c = t < 0.55 ? '#39ff88' : t < 0.8 ? '#ffd319' : '#ff3d6e';
+      ctx.fillStyle = hexA(c, 0.5 - k * 0.006);
+      ctx.shadowColor = c;
+      ctx.shadowBlur = k === n - 1 ? u * 0.8 : 0;
+      ctx.fillRect(x, H - (k + 1) * seg, bw, seg * 0.7);
+      ctx.fillStyle = hexA(c, 0.12);
+      ctx.shadowBlur = 0;
+      ctx.fillRect(x, k * seg * 0.6, bw, seg * 0.42);
+    }
+  }
+  ctx.restore();
+}
+
 // falling columns of glyphs
 function drawDataRain(ctx, W, H, u, rand) {
   ctx.fillStyle = '#020806';
@@ -861,7 +1325,10 @@ function drawDataRain(ctx, W, H, u, rand) {
 
 // ---------- main render ----------
 function render(ctx, W, H, opts) {
-  const T = CYBER_BACKGROUNDS.includes(opts.bg) ? THEMES.neon : THEMES[opts.theme] || THEMES.light;
+  linkAreas = [];
+  const T = CYBER_BACKGROUNDS.includes(opts.bg)
+    ? { ...THEMES.neon, glowColor: TITLE_GLOW[opts.bg] }
+    : THEMES[opts.theme] || THEMES.light;
   const list = switches.filter((s) => selected.has(s.folder));
   const single = switches.find((s) => s.folder === opts.single);
   const accents = (opts.layout === 'single' && single ? [single] : list).map(accentOf);
@@ -923,6 +1390,8 @@ function refresh() {
     cv.width = Math.round(cssW * dpr);
     cv.height = Math.round(cssH * dpr);
     render(cv.getContext('2d'), cv.width, cv.height, o);
+    // keep the link areas of the preview only (exports render too, at other sizes)
+    cv._links = linkAreas.map((a) => ({ ...a, k: cv.width / cssW }));
     persist();
   });
 }
@@ -1067,6 +1536,19 @@ function init() {
   $('exportAll').onclick = () => runExport(true);
   $('reload').onclick = () => { images.clear(); loadSwitches().catch((e) => setStatus('⚠ ' + e.message, true)); };
   window.addEventListener('resize', refresh);
+  // datasheet and curve links in the preview open in a new tab
+  const hitLink = (e) => {
+    const cv = $('preview'), r = cv.getBoundingClientRect();
+    const links = cv._links || [];
+    const k = links.length ? links[0].k : 1;
+    const px = (e.clientX - r.left) * k, py = (e.clientY - r.top) * k;
+    return links.find((a) => px >= a.x && px <= a.x + a.w && py >= a.y && py <= a.y + a.h);
+  };
+  $('preview').addEventListener('mousemove', (e) => { $('preview').style.cursor = hitLink(e) ? 'pointer' : ''; });
+  $('preview').addEventListener('click', (e) => {
+    const a = hitLink(e);
+    if (a) window.open(a.url, '_blank', 'noopener');
+  });
   loadSwitches().catch((e) => { setStatus('⚠ ' + e.message, true); refresh(); });
 }
 

@@ -24,5 +24,10 @@
   ],
   "docs": [
     "https://www.kailhswitch.com/info/copper-switch-26586522.html"
-  ]
+  ],
+  "curve": {
+    "linkLabel": "Measured: ",
+    "linkText": "ThereminGoat",
+    "link": "https://github.com/ThereminGoat/force-curves/tree/master/Kailh%20Speed%20Copper%20(Plate%20Mount)"
+  }
 }

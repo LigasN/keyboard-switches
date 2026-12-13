@@ -23,5 +23,10 @@
   ],
   "docs": [
     "https://www.kailhswitch.com/info/pink-switch-26586531.html"
-  ]
+  ],
+  "curve": {
+    "linkLabel": "Measured: ",
+    "linkText": "ThereminGoat",
+    "link": "https://github.com/ThereminGoat/force-curves/tree/master/Kailh%20Speed%20Pink"
+  }
 }

@@ -22,5 +22,10 @@
   ],
   "docs": [
     "https://www.nuphy.com/products/nuphy-mint-switches"
-  ]
+  ],
+  "curve": {
+    "linkLabel": "Measured: ",
+    "linkText": "ThereminGoat",
+    "link": "https://github.com/ThereminGoat/force-curves/tree/master/NuPhy%20Mint"
+  }
 }

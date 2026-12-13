@@ -18,11 +18,11 @@
   },
   "notes": "Fully transparent box switch with a nylon stem and a loud, crisp click; IP54 dust and splash resistant. Kailh lists it as BOX Jellyfish X (CPG1511F01S80-1); \"V2\" is a reseller label only.",
   "sources": [
-    "http://www.kailh.com/en/Products/Ks/BOXS/202.html",
     "https://www.kailhswitch.com/mechanical-keyboard-switches/kailh-jellyfish-box-switch.html",
+    "datasheet.pdf in this folder (Kailh CPG1511F01S80-1, from kailh.com)",
     "https://kineticlabs.com/switches/kailh/kailh-jellyfish-v2"
   ],
   "docs": [
-    "http://www.kailh.com/en/Products/Ks/BOXS/202.html"
+    "https://www.kailhswitch.com/mechanical-keyboard-switches/kailh-jellyfish-box-switch.html"
   ]
 }
