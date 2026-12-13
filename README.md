@@ -62,7 +62,7 @@ This is a personal, non-commercial hobby project. Everything below belongs to it
 
 ## License
 
-© 2026 teeboo – https://github.com/LigasN
+© 2026 Teeboo – https://github.com/LigasN
 
 - **Code:** [MIT](LICENSE).
 - **My own content** (switch data and descriptions, the redrawn charts and measurement overlays): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The redrawn charts use Pylon's data, so credit Pylon (bluepylons) as well.
