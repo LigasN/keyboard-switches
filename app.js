@@ -1,6 +1,6 @@
 'use strict';
 
-// ---------- konfiguracja ----------
+// ---------- config ----------
 const FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
 
 const PRESETS = [
@@ -11,7 +11,7 @@ const PRESETS = [
   { id: 'a3',  label: 'A3 @ 300 dpi: 4961 × 3508',  w: 4961, h: 3508, dpi: 300 },
   { id: 'a4',  label: 'A4 @ 300 dpi: 3508 × 2480',  w: 3508, h: 2480, dpi: 300 },
   { id: 'fhd', label: 'Full HD: 1920 × 1080',        w: 1920, h: 1080 },
-  { id: 'custom', label: 'Własny rozmiar' },
+  { id: 'custom', label: 'Custom size' },
 ];
 
 const THEMES = {
@@ -28,32 +28,32 @@ const SILENT = { label: 'SILENT', color: '#7c5cd6' };
 const UNKNOWN = { label: '?', color: '#8a929e' };
 
 const SPEC_FIELDS = [
-  { key: 'actuationForce', label: 'Siła aktywacji',  unit: 'gf' },
-  { key: 'tactileForce',   label: 'Siła bumpa / kliku', unit: 'gf' },
-  { key: 'bottomOutForce', label: 'Siła dobicia',    unit: 'gf' },
+  { key: 'actuationForce', label: 'Actuation force',  unit: 'gf' },
+  { key: 'tactileForce',   label: 'Tactile / click force', unit: 'gf' },
+  { key: 'bottomOutForce', label: 'Bottom-out force',    unit: 'gf' },
   { key: 'preTravel',      label: 'Pre-travel',      unit: 'mm' },
-  { key: 'totalTravel',    label: 'Skok całkowity',  unit: 'mm' },
-  { key: 'spring',         label: 'Sprężyna' },
-  { key: 'stem',           label: 'Trzpień' },
-  { key: 'housing',        label: 'Obudowa' },
-  { key: 'pins',           label: 'Piny' },
-  { key: 'lifespan',       label: 'Żywotność' },
+  { key: 'totalTravel',    label: 'Total travel',  unit: 'mm' },
+  { key: 'spring',         label: 'Spring' },
+  { key: 'stem',           label: 'Stem' },
+  { key: 'housing',        label: 'Housing' },
+  { key: 'pins',           label: 'Pins' },
+  { key: 'lifespan',       label: 'Lifespan' },
 ];
 const CARD_FIELDS = ['actuationForce', 'bottomOutForce', 'preTravel', 'totalTravel', 'tactileForce', 'stem'];
 const COMPARE_METRICS = ['actuationForce', 'bottomOutForce', 'preTravel', 'totalTravel'];
 
-// ---------- stan ----------
+// ---------- state ----------
 const $ = (id) => document.getElementById(id);
 let switches = [];
 const images = new Map(); // url -> HTMLImageElement | null
-const saved = JSON.parse(localStorage.getItem('switch-compare') || '{}');
+const saved = JSON.parse(localStorage.getItem('switch-compare-en') || '{}');
 let selected = new Set(saved.selected || []);
 
-// ---------- dane ----------
+// ---------- data ----------
 async function loadSwitches() {
-  setStatus('Wczytuję switche…');
+  setStatus('Loading switches…');
   const res = await fetch('api/switches', { cache: 'no-store' });
-  if (!res.ok) throw new Error('Brak /api/switches. Uruchom projekt przez start.bat (python server.py).');
+  if (!res.ok) throw new Error('No /api/switches. Start the project with start.bat (python server.py).');
   switches = await res.json();
   const known = new Set(switches.map((s) => s.folder));
   if (!saved.selected) selected = new Set(known);
@@ -61,7 +61,7 @@ async function loadSwitches() {
   await Promise.all(switches.flatMap((s) => [s.avatar, s.chart]).filter(Boolean).map(loadImage));
   buildPickers();
   const errors = switches.filter((s) => s.error).map((s) => `${s.folder}: ${s.error}`);
-  setStatus(errors.length ? '⚠ ' + errors.join('\n') : `Wczytano ${switches.length} switchy.`, errors.length > 0);
+  setStatus(errors.length ? '⚠ ' + errors.join('\n') : `Loaded ${switches.length} switches.`, errors.length > 0);
 }
 
 function loadImage(url) {
@@ -83,11 +83,11 @@ const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : nu
 function fmt(s, field) {
   const v = specVal(s, field.key);
   if (isEmpty(v)) return '—';
-  if (field.unit && num(v) !== null && /^[\d.,\s]+$/.test(String(v))) return `${String(v).replace('.', ',')} ${field.unit}`;
+  if (field.unit && num(v) !== null && /^[\d.,\s]+$/.test(String(v))) return `${v} ${field.unit}`;
   return String(v);
 }
 
-// ---------- rysowanie: narzędzia ----------
+// ---------- drawing helpers ----------
 function setFont(ctx, size, weight = 400) { ctx.font = `${weight} ${size}px ${FONT}`; }
 
 function fitFont(ctx, text, maxW, size, weight = 400) {
@@ -110,7 +110,7 @@ function wrap(ctx, text, maxW) {
   return lines;
 }
 
-// Tekst w maks. `maxLines` liniach, zmniejszany aż się zmieści w boxie.
+// Text in at most `maxLines` lines, shrunk until it fits the box.
 function drawTextBlock(ctx, text, x, y, w, h, { size, weight = 700, color, maxLines = 2, align = 'left', lineHeight = 1.12 }) {
   let lines;
   for (let i = 0; i < 40; i++) {
@@ -175,7 +175,7 @@ function drawAvatar(ctx, s, x, y, w, h, T) {
 function drawChart(ctx, s, x, y, w, h, T) {
   const m = Math.min(w, h);
   const c = img(s.chart);
-  if (!c) return placeholder(ctx, x, y, w, h, 'chart.png: wykres z dokumentacji', T);
+  if (!c) return placeholder(ctx, x, y, w, h, 'chart.png: force curve from the datasheet', T);
   rrect(ctx, x, y, w, h, m * 0.04);
   ctx.fillStyle = '#ffffff';
   ctx.fill();
@@ -228,9 +228,16 @@ function drawSpecs(ctx, s, keys, x, y, w, h, cols, T) {
     fitFont(ctx, f.label.toUpperCase(), cw * 0.92, ls, 600);
     ctx.fillText(f.label.toUpperCase(), cx, cy + chh * 0.08);
     const v = fmt(s, f);
-    ctx.fillStyle = v === '—' ? T.muted : T.text;
-    fitFont(ctx, v, cw * 0.92, vs, 700);
-    ctx.fillText(v, cx, cy + chh * 0.08 + ls * 1.35);
+    const vy = cy + chh * 0.08 + ls * 1.35;
+    setFont(ctx, vs, 700);
+    if (ctx.measureText(v).width > cw * 0.92 * 1.5) {
+      // long text values (stem, housing…) wrap onto two lines instead of shrinking to nothing
+      drawTextBlock(ctx, v, cx, vy, cw * 0.92, cy + chh - vy, { size: vs * 0.8, color: T.text, maxLines: 2, lineHeight: 1.08 });
+    } else {
+      ctx.fillStyle = v === '—' ? T.muted : T.text;
+      fitFont(ctx, v, cw * 0.92, vs, 700);
+      ctx.fillText(v, cx, vy);
+    }
   });
 }
 
@@ -269,9 +276,21 @@ function drawLegend(ctx, x, y, h, T) {
   }
 }
 
-const today = () => new Date().toLocaleDateString('pl-PL');
+const today = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-// ---------- układ: plakat z kartami ----------
+// Documentation links: the "docs" field in switch.json (a string or a list).
+const docLinks = (s) => [].concat(s.docs || []).filter(Boolean).map(String);
+const shortUrl = (u) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+
+function drawDocLine(ctx, docs, x, y, w, h, T, prefix = 'Datasheet: ') {
+  const text = prefix + docs.map(shortUrl).join('  ·  ');
+  ctx.fillStyle = T.muted;
+  ctx.textBaseline = 'top';
+  fitFont(ctx, text, w, h, 500);
+  ctx.fillText(text, x, y);
+}
+
+// ---------- layout: poster with cards ----------
 function drawCard(ctx, s, x, y, w, h, T) {
   const m = Math.min(w, h);
   rrect(ctx, x, y, w, h, m * 0.05);
@@ -280,7 +299,7 @@ function drawCard(ctx, s, x, y, w, h, T) {
   ctx.lineWidth = Math.max(1, m * 0.004);
   ctx.strokeStyle = T.line;
   ctx.stroke();
-  // pasek koloru typu
+  // type colour strip
   ctx.save();
   rrect(ctx, x, y, w, h, m * 0.05);
   ctx.clip();
@@ -289,10 +308,17 @@ function drawCard(ctx, s, x, y, w, h, T) {
   ctx.restore();
 
   const p = m * 0.06;
-  const ix = x + p, iy = y + p, iw = w - 2 * p, ih = h - 2 * p;
+  const ix = x + p, iy = y + p, iw = w - 2 * p;
+  let ih = h - 2 * p;
+  const docs = docLinks(s);
+  if (docs.length) {
+    const fh = Math.min(ih * 0.045, iw * 0.03);
+    drawDocLine(ctx, docs, ix, y + h - p * 0.55 - fh, iw, fh, T);
+    ih -= fh + p * 0.15;
+  }
 
   if (w / h > 0.95) {
-    // karta pozioma: lewa kolumna avatar + nazwa, prawa specyfikacja + wykres
+    // wide card: left column avatar + name, right column specs + chart
     const lw = iw * 0.36, gap = p;
     drawAvatar(ctx, s, ix, iy, lw, ih * 0.62, T);
     const nh = drawTextBlock(ctx, s.name, ix, iy + ih * 0.65, lw, ih * 0.22, { size: ih * 0.1, color: T.text, align: 'center' });
@@ -323,7 +349,7 @@ function bestGrid(n, gw, gh, gap, aspect) {
     const rows = Math.ceil(n / cols);
     const cw = (gw - gap * (cols - 1)) / cols;
     const ch = (gh - gap * (rows - 1)) / rows;
-    const score = Math.min(cw, ch * aspect); // jak duża wyszłaby karta o docelowych proporcjach
+    const score = Math.min(cw, ch * aspect); // how big a card with the target aspect ratio would be
     if (!best || score > best.score) best = { cols, rows, cw, ch, score };
   }
   return best;
@@ -332,19 +358,19 @@ function bestGrid(n, gw, gh, gap, aspect) {
 function renderPoster(ctx, W, H, T, list, opts) {
   const u = Math.min(W, H) / 100;
   const m = u * 4;
-  drawHeader(ctx, m, m * 0.7, W - 2 * m, u * 9, T, opts.title, `${list.length} switchy · ${today()}`);
+  drawHeader(ctx, m, m * 0.7, W - 2 * m, u * 9, T, opts.title, `${list.length} switches · ${today()}`);
   const top = m * 0.7 + u * 11.5;
   const legendH = u * 2;
   const gw = W - 2 * m, gh = H - top - m - legendH * 2;
   if (!list.length) return emptyMsg(ctx, W, H, T);
   const gap = u * 1.6;
   const g = bestGrid(list.length, gw, gh, gap, 0.62);
-  // gdy karty wychodzą bardzo szerokie, nie rozciągaj ich bez sensu
+  // don't stretch cards that would come out very wide
   const cw = Math.min(g.cw, g.ch * 2.4);
   const offX = m + (gw - (cw * g.cols + gap * (g.cols - 1))) / 2;
   list.forEach((s, i) => {
     const c = i % g.cols, r = Math.floor(i / g.cols);
-    // wyśrodkuj ostatni, niepełny rząd
+    // centre the last, incomplete row
     const inRow = r === g.rows - 1 ? list.length - r * g.cols : g.cols;
     const rowOff = ((g.cols - inRow) * (cw + gap)) / 2;
     drawCard(ctx, s, offX + rowOff + c * (cw + gap), top + r * (g.ch + gap), cw, g.ch, T);
@@ -352,11 +378,11 @@ function renderPoster(ctx, W, H, T, list, opts) {
   drawLegend(ctx, m, H - m * 0.5 - legendH, legendH, T);
 }
 
-// ---------- układ: wykres porównawczy ----------
+// ---------- layout: comparison chart ----------
 function renderCompare(ctx, W, H, T, list, opts) {
   const u = Math.min(W, H) / 100;
   const m = u * 4;
-  drawHeader(ctx, m, m * 0.7, W - 2 * m, u * 9, T, opts.title, `porównanie parametrów · ${today()}`);
+  drawHeader(ctx, m, m * 0.7, W - 2 * m, u * 9, T, opts.title, `spec comparison · ${today()}`);
   if (!list.length) return emptyMsg(ctx, W, H, T);
   const top = m * 0.7 + u * 11.5;
   const legendH = u * 2;
@@ -407,7 +433,7 @@ function drawMetricPanel(ctx, list, field, x, y, w, h, T) {
     setFont(ctx, rh * 0.36, 700);
     if (v === null || max === 0) {
       ctx.fillStyle = T.muted;
-      ctx.fillText('brak danych', trackX + barH * 0.6, cy);
+      ctx.fillText('no data', trackX + barH * 0.6, cy);
       return;
     }
     const bw = Math.max(barH, (trackW * v) / (max * 1.05));
@@ -415,17 +441,25 @@ function drawMetricPanel(ctx, list, field, x, y, w, h, T) {
     ctx.fillStyle = accentOf(s);
     ctx.fill();
     ctx.fillStyle = T.text;
-    ctx.fillText(`${String(v).replace('.', ',')}`, trackX + bw + barH * 0.4, cy);
+    ctx.fillText(String(v), trackX + bw + barH * 0.4, cy);
   });
 }
 
-// ---------- układ: karta jednego switcha ----------
-function renderSingle(ctx, W, H, T, s) {
-  if (!s) return emptyMsg(ctx, W, H, T);
-  const u = Math.min(W, H) / 100;
+// ---------- layout: single switch card ----------
+function renderSingle(ctx, W, fullH, T, s) {
+  if (!s) return emptyMsg(ctx, W, fullH, T);
+  const u = Math.min(W, fullH) / 100;
   const m = u * 5;
   ctx.fillStyle = accentOf(s);
   ctx.fillRect(0, 0, W, u * 1.2);
+  // datasheet links strip at the very bottom; the rest of the layout ends above it
+  const docs = docLinks(s);
+  const H = docs.length ? fullH - u * 4 : fullH;
+  if (docs.length) {
+    ctx.fillStyle = T.line;
+    ctx.fillRect(m, fullH - m - u * 3, W - 2 * m, Math.max(1, u * 0.12));
+    drawDocLine(ctx, docs, m, fullH - m - u * 2.1, W - 2 * m, u * 2, T);
+  }
   const filled = SPEC_FIELDS.filter((f) => !isEmpty(specVal(s, f.key)) || CARD_FIELDS.includes(f.key)).map((f) => f.key);
 
   if (W >= H) {
@@ -464,11 +498,11 @@ function emptyMsg(ctx, W, H, T) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   setFont(ctx, Math.min(W, H) * 0.04, 600);
-  ctx.fillText('Nie wybrano żadnego switcha', W / 2, H / 2);
+  ctx.fillText('No switches selected', W / 2, H / 2);
   ctx.textAlign = 'left';
 }
 
-// ---------- główny render ----------
+// ---------- main render ----------
 function render(ctx, W, H, opts) {
   const T = THEMES[opts.theme] || THEMES.light;
   ctx.fillStyle = T.bg;
@@ -490,7 +524,7 @@ function getOpts() {
   return {
     W: w, H: h,
     dpi: Math.max(72, +$('dpi').value || 300),
-    title: $('title').value.trim() || 'Switche',
+    title: $('title').value.trim() || 'Switches',
     layout: $('layout').value,
     single: $('single').value,
     theme: $('theme').value,
@@ -501,7 +535,7 @@ function getOpts() {
 
 function persist() {
   const o = getOpts();
-  localStorage.setItem('switch-compare', JSON.stringify({
+  localStorage.setItem('switch-compare-en', JSON.stringify({
     selected: [...selected], title: o.title, layout: o.layout, single: o.single, theme: o.theme,
     preset: o.preset, orient: o.orient, dpi: o.dpi, cw: $('cw').value, ch: $('ch').value,
   }));
@@ -517,7 +551,7 @@ function refresh() {
     $('exportAll').hidden = o.layout !== 'single';
     $('pickWrap').hidden = o.layout === 'single';
     const cmW = ((o.W / o.dpi) * 2.54).toFixed(1), cmH = ((o.H / o.dpi) * 2.54).toFixed(1);
-    $('info').textContent = `${o.W} × ${o.H} px · ${(o.W * o.H / 1e6).toFixed(1)} Mpx · druk ${cmW} × ${cmH} cm przy ${o.dpi} dpi`;
+    $('info').textContent = `${o.W} × ${o.H} px · ${(o.W * o.H / 1e6).toFixed(1)} Mpx · print ${cmW} × ${cmH} cm at ${o.dpi} dpi`;
 
     const stage = document.querySelector('.stage');
     const sw = stage.clientWidth - 48, sh = stage.clientHeight - 48;
@@ -534,7 +568,7 @@ function refresh() {
   });
 }
 
-// ---------- eksport ----------
+// ---------- export ----------
 const CRC = (() => {
   const t = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -550,7 +584,7 @@ function crc32(bytes) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-// Wstawia chunk pHYs, żeby program do druku znał DPI (np. 300 dpi → właściwy rozmiar w cm).
+// Inserts a pHYs chunk so print software knows the DPI (e.g. 300 dpi → correct size in cm).
 async function withDpi(blob, dpi) {
   const buf = new Uint8Array(await blob.arrayBuffer());
   const ppm = Math.round(dpi / 0.0254);
@@ -560,7 +594,7 @@ async function withDpi(blob, dpi) {
   chunk.set([0x70, 0x48, 0x59, 0x73], 4); // "pHYs"
   dv.setUint32(8, ppm);
   dv.setUint32(12, ppm);
-  chunk[16] = 1; // jednostka: metr
+  chunk[16] = 1; // unit: metre
   dv.setUint32(17, crc32(chunk.subarray(4, 17)));
   const ihdrEnd = 8 + 4 + 4 + 13 + 4;
   return new Blob([buf.subarray(0, ihdrEnd), chunk, buf.subarray(ihdrEnd)], { type: 'image/png' });
@@ -584,11 +618,11 @@ async function exportOne(o, name) {
   cv.width = o.W;
   cv.height = o.H;
   const ctx = cv.getContext('2d');
-  if (!ctx) throw new Error('Przeglądarka nie utworzyła tak dużego canvasu.');
+  if (!ctx) throw new Error('The browser could not create a canvas this large.');
   render(ctx, o.W, o.H, o);
   const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
-  cv.width = cv.height = 0; // zwolnij pamięć
-  if (!blob) throw new Error('Nie udało się zapisać PNG (za duży rozmiar?).');
+  cv.width = cv.height = 0; // free memory
+  if (!blob) throw new Error('Could not encode the PNG (size too large?).');
   download(await withDpi(blob, o.dpi), name);
 }
 
@@ -601,17 +635,17 @@ async function runExport(all) {
     if (all) {
       const list = switches.filter((s) => selected.has(s.folder));
       for (const [i, s] of list.entries()) {
-        setStatus(`Renderuję ${i + 1}/${list.length}: ${s.name}…`);
+        setStatus(`Rendering ${i + 1}/${list.length}: ${s.name}…`);
         await new Promise((r) => setTimeout(r, 30));
         await exportOne({ ...o, single: s.folder }, `switch-${slug(s.name)}-${dims}.png`);
       }
     } else {
-      setStatus(`Renderuję ${o.W} × ${o.H}…`);
+      setStatus(`Rendering ${o.W} × ${o.H}…`);
       await new Promise((r) => setTimeout(r, 30));
-      const what = o.layout === 'single' ? `switch-${slug(switches.find((s) => s.folder === o.single)?.name || 'brak')}` : `switche-${o.layout}`;
+      const what = o.layout === 'single' ? `switch-${slug(switches.find((s) => s.folder === o.single)?.name || 'none')}` : `switches-${o.layout}`;
       await exportOne(o, `${what}-${dims}.png`);
     }
-    setStatus('Gotowe. Plik jest w folderze Pobrane.');
+    setStatus('Done. The file is in your Downloads folder.');
   } catch (e) {
     setStatus('⚠ ' + e.message, true);
   } finally {
@@ -640,8 +674,8 @@ function buildPickers() {
     const dot = document.createElement('span');
     dot.className = 'dot';
     dot.style.background = accentOf(s);
-    const missing = [!s.avatar && 'avatar', !s.chart && 'wykres'].filter(Boolean);
-    label.append(cb, dot, document.createTextNode(s.name + (missing.length ? `  (brak: ${missing.join(', ')})` : '')));
+    const missing = [!s.avatar && 'avatar', !s.chart && 'chart'].filter(Boolean);
+    label.append(cb, dot, document.createTextNode(s.name + (missing.length ? `  (missing: ${missing.join(', ')})` : '')));
     pick.append(label);
     single.append(new Option(s.name, s.folder));
   }
@@ -654,7 +688,7 @@ function init() {
   for (const [id, key] of [['title', 'title'], ['layout', 'layout'], ['theme', 'theme'], ['preset', 'preset'], ['orient', 'orient'], ['dpi', 'dpi'], ['cw', 'cw'], ['ch', 'ch']]) {
     if (saved[key] !== undefined) $(id).value = saved[key];
   }
-  // parametry w adresie, np. ?layout=compare&theme=dark, mają pierwszeństwo
+  // URL parameters, e.g. ?layout=compare&theme=dark, take precedence
   for (const [k, v] of new URLSearchParams(location.search)) if ($(k)) $(k).value = v;
   for (const id of ['title', 'layout', 'single', 'theme', 'preset', 'orient', 'dpi', 'cw', 'ch']) {
     $(id).addEventListener('input', refresh);
@@ -676,3 +710,4 @@ function init() {
 }
 
 init();
+

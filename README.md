@@ -1,37 +1,38 @@
-# Porównanie switchy
+# Switch comparison
 
-Strona, która porównuje moje switche do klawiatury i eksportuje grafiki PNG do druku (do 8K, A1 przy 300 dpi i więcej).
+A page that compares my keyboard switches and exports print-ready PNG graphics (up to 8K, A1 at 300 dpi and beyond).
 
-## Uruchomienie
+## Running it
 
-Kliknij dwukrotnie `start.bat` albo wpisz `python server.py`. Strona otworzy się pod `http://127.0.0.1:8765/`.
+Double-click `start.bat` or run `python server.py`. The page opens at `http://127.0.0.1:8765/`.
 
-Strona musi działać przez ten lokalny serwer. Gdy otworzysz `index.html` prosto z dysku, przeglądarka nie pozwoli wyeksportować grafiki z obrazkami.
+The page has to run through this local server. If you open `index.html` straight from disk, the browser will not let you export graphics that contain images.
 
-## Struktura
+## Structure
 
 ```
 switches/
-  <Nazwa switcha>/
-    switch.json   dane: typ, silent, parametry
-    avatar.png    zdjęcie/render switcha (najlepiej PNG z przezroczystym tłem)
-    chart.png     wykres siły z dokumentacji
-  _szablon/       wzór nowego switcha (foldery z "_" na początku są pomijane)
+  <Switch name>/
+    switch.json   data: type, silent, specs, datasheet links
+    avatar.png    photo/render of the switch (ideally a PNG with a transparent background)
+    chart.png     force curve from the datasheet
+  _template/      template for a new switch (folders starting with "_" are skipped)
 ```
 
-Lista switchy jest budowana na bieżąco z folderów. Aby dodać, usunąć lub przemianować switch, zmień folder i kliknij **Odśwież dane z folderów**.
+The switch list is built from the folders on the fly. To add, remove or rename a switch, change its folder and click **Reload data from folders**.
 
-- Obrazki mogą mieć rozszerzenie png, jpg, webp, svg lub avif. Nazwa avatara musi zawierać słowo `avatar`, a wykresu słowo `chart` albo `wykres`.
-- `type` to `linear`, `tactile` albo `clicky`. Od niego zależy kolor switcha na grafikach. Pole `silent` dokłada plakietkę SILENT.
-- Pole `order` ustala kolejność, a `accent` (np. `"#ff8800"`) nadpisuje kolor.
-- Parametry liczbowe w `specs` podawaj jako liczby: siły w gf, skoki w mm. Puste wartości pokazują się jako „—”.
+- Images can be png, jpg, webp, svg or avif. The avatar's file name must contain `avatar`; the chart's must contain `chart`.
+- `type` is `linear`, `tactile` or `clicky` and sets the switch's colour on the graphics. `silent` adds a SILENT badge.
+- `order` sets the order; `accent` (e.g. `"#ff8800"`) overrides the colour.
+- `docs` is a link or a list of links to the manufacturer's documentation. They appear at the very bottom of each card.
+- Give numeric values in `specs` as numbers: forces in gf, travel in mm. Empty values show as "—".
 
-## Eksport
+## Export
 
-- **Plakat** pokazuje karty wybranych switchy: avatar, typ, parametry i wykres.
-- **Wykres porównawczy** zestawia słupkami siłę aktywacji, siłę dobicia, pre-travel i skok całkowity.
-- **Karta jednego switcha** to osobna grafika dla każdego switcha. Jest też przycisk eksportu wszystkich naraz.
+- **Poster** shows cards for the selected switches: avatar, type, specs and chart.
+- **Spec comparison chart** puts actuation force, bottom-out force, pre-travel and total travel side by side as bars.
+- **Single switch card** is a separate graphic per switch, with a button to export all of them at once.
 
-Wszystko oprócz zdjęć jest rysowane wektorowo w docelowej rozdzielczości, więc tekst i słupki są ostre nawet w 8K. Ostrość avatara i wykresu zależy od plików źródłowych, dlatego warto wrzucać jak największe. Zapisany PNG ma ustawione DPI, więc program do druku od razu zna rozmiar w centymetrach.
+Everything except the images is drawn as vectors at the target resolution, so text and bars stay sharp even at 8K. How sharp the avatar and chart look depends on the source files, so use the largest ones you can. The saved PNG has its DPI set, so print software knows the size in centimetres straight away.
 
-Wartości w `specs` pochodzą z kart produktów. Linki są w polu `sources`. Przed drukiem warto je porównać z dokumentacją.
+The values in `specs` come from manufacturer documentation where available; links are in `docs` and `sources`.

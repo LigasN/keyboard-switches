@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "Durock Shrimp T1",
   "manufacturer": "Durock",
   "type": "tactile",
@@ -11,7 +11,7 @@
     "preTravel": 2.0,
     "totalTravel": 4.0,
     "spring": "",
-    "stem": "POM, silikonowy ring",
+    "stem": "POM, silicone dampening ring",
     "housing": "PC / nylon",
     "pins": null,
     "lifespan": ""
@@ -19,5 +19,6 @@
   "notes": "",
   "sources": [
     "https://kbd.news/switch/Durock-Silent-T1-Shrimp-213.html"
-  ]
+  ],
+  "docs": []
 }

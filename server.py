@@ -1,12 +1,11 @@
-"""Lokalny serwer projektu porównania switchy.
+"""Local server for the switch comparison project.
 
-Uruchom:  python server.py   (albo dwuklik na start.bat)
+Run:  python server.py   (or double-click start.bat)
 
-Serwuje pliki projektu i endpoint /api/switches, który przy każdym
-odświeżeniu skanuje folder switches/ — nowy folder = nowy switch,
-bez żadnej konfiguracji. Serwer jest potrzebny, bo przeglądarka
-otwierająca index.html z dysku (file://) nie pozwala wyeksportować
-canvasu z wczytanymi obrazkami do PNG.
+Serves the project files and the /api/switches endpoint, which scans the
+switches/ folder on every reload: a new folder is a new switch, with no
+configuration. The server is needed because a browser opening index.html
+from disk (file://) will not export a canvas with loaded images to PNG.
 """
 
 import json
@@ -49,7 +48,7 @@ def read_switch(folder: Path) -> dict:
     if meta_file.is_file():
         try:
             item.update(json.loads(meta_file.read_text(encoding="utf-8-sig")))
-        except Exception as exc:  # błędny JSON nie może wyłożyć całej listy
+        except Exception as exc:  # one broken JSON must not break the whole list
             item["error"] = f"switch.json: {exc}"
     item["folder"] = folder.name
     item.setdefault("name", folder.name)
@@ -97,7 +96,7 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def log_message(self, fmt, *args):
-        pass  # cisza w konsoli
+        pass  # keep the console quiet
 
 
 def main():
@@ -110,9 +109,9 @@ def main():
         except OSError:
             continue
     else:
-        sys.exit("Brak wolnego portu.")
+        sys.exit("No free port.")
     url = f"http://127.0.0.1:{server.server_port}/"
-    print(f"Porównanie switchy: {url}  (Ctrl+C kończy)")
+    print(f"Switch comparison: {url}  (Ctrl+C to stop)")
     if "--no-browser" not in sys.argv:
         webbrowser.open(url)
     try:

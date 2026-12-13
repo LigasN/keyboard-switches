@@ -1,24 +1,24 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Porównanie switchy</title>
+<title>Switch comparison</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <aside class="panel">
-  <h1>Porównanie switchy</h1>
+  <h1>Switch comparison</h1>
 
-  <label>Tytuł grafiki
-    <input id="title" type="text" value="Moja kolekcja switchy">
+  <label>Graphic title
+    <input id="title" type="text" value="My switch collection">
   </label>
 
-  <label>Układ
+  <label>Layout
     <select id="layout">
-      <option value="poster">Plakat: karty wszystkich switchy</option>
-      <option value="compare">Wykres porównawczy parametrów</option>
-      <option value="single">Karta jednego switcha</option>
+      <option value="poster">Poster: cards of all switches</option>
+      <option value="compare">Spec comparison chart</option>
+      <option value="single">Single switch card</option>
     </select>
   </label>
 
@@ -27,52 +27,52 @@
   </label>
 
   <fieldset id="pickWrap">
-    <legend>Switche na grafice <button id="toggleAll" type="button" class="link">wszystkie / żaden</button></legend>
+    <legend>Switches on the graphic <button id="toggleAll" type="button" class="link">all / none</button></legend>
     <div id="pick"></div>
   </fieldset>
 
   <div class="row">
-    <label>Rozmiar
+    <label>Size
       <select id="preset"></select>
     </label>
-    <label>Orientacja
+    <label>Orientation
       <select id="orient">
-        <option value="landscape">Pozioma</option>
-        <option value="portrait">Pionowa</option>
+        <option value="landscape">Landscape</option>
+        <option value="portrait">Portrait</option>
       </select>
     </label>
   </div>
 
   <div class="row" id="customWrap" hidden>
-    <label>Szer. px <input id="cw" type="number" min="200" max="16384" value="7680"></label>
-    <label>Wys. px <input id="ch" type="number" min="200" max="16384" value="4320"></label>
+    <label>Width px <input id="cw" type="number" min="200" max="16384" value="7680"></label>
+    <label>Height px <input id="ch" type="number" min="200" max="16384" value="4320"></label>
   </div>
 
   <div class="row">
-    <label>DPI (druk)
+    <label>DPI (print)
       <input id="dpi" type="number" min="72" max="1200" value="300">
     </label>
-    <label>Motyw
+    <label>Theme
       <select id="theme">
-        <option value="light">Jasny (druk)</option>
-        <option value="dark">Ciemny (ekran)</option>
+        <option value="light">Light (print)</option>
+        <option value="dark">Dark (screen)</option>
       </select>
     </label>
   </div>
 
   <p id="info" class="muted"></p>
 
-  <button id="export" class="primary" type="button">Eksportuj PNG</button>
-  <button id="exportAll" type="button" hidden>Eksportuj karty wszystkich zaznaczonych</button>
-  <button id="reload" type="button">Odśwież dane z folderów</button>
+  <button id="export" class="primary" type="button">Export PNG</button>
+  <button id="exportAll" type="button" hidden>Export cards of all selected</button>
+  <button id="reload" type="button">Reload data from folders</button>
 
   <p id="status" class="muted"></p>
 
   <details>
-    <summary>Jak dodać switch</summary>
-    <p>Skopiuj folder <code>switches/_szablon</code> i nadaj mu nazwę switcha. Wrzuć do niego
-      <code>avatar.png</code> (zdjęcie switcha) i <code>chart.png</code> (wykres siły z dokumentacji), uzupełnij
-      <code>switch.json</code>, a potem kliknij „Odśwież dane”.</p>
+    <summary>How to add a switch</summary>
+    <p>Copy the <code>switches/_template</code> folder and name it after the switch. Put
+      <code>avatar.png</code> (a photo of the switch) and <code>chart.png</code> (the force curve from the datasheet) in it, fill in
+      <code>switch.json</code>, then click “Reload data from folders”.</p>
   </details>
 </aside>
 

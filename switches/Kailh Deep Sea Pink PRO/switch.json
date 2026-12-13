@@ -14,11 +14,12 @@
     "stem": "POM",
     "housing": "PC / PC",
     "pins": null,
-    "lifespan": "100 mln"
+    "lifespan": "100M"
   },
-  "notes": "Lekki, cichy switch liniowy. Pełna nazwa z dokumentacji: Deep Sea Silent Pink Keyboard Switch PRO. Na AliExpress kupiony jako wariant „Linear Whale”. Siła dobicia (~45 gf) odczytana z wykresu siła–skok.",
+  "notes": "Light, silent linear switch. Full datasheet name: Deep Sea Silent Pink Keyboard Switch PRO. Bought on AliExpress as the \"Linear Whale\" variant. Bottom-out force (~45 gf) read off the force-travel curve.",
   "sources": [
-    "karta-produktu.png",
+    "product-card.png",
     "https://kbd.news/switch/Kailh-Deep-Sea-PRO-Pink-Islet-Silent-158.html"
-  ]
+  ],
+  "docs": []
 }

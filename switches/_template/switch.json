@@ -1,5 +1,5 @@
 {
-  "name": "Producent Model",
+  "name": "Manufacturer Model",
   "manufacturer": "",
   "type": "linear | tactile | clicky",
   "silent": false,
@@ -17,5 +17,6 @@
     "lifespan": ""
   },
   "notes": "",
-  "sources": []
+  "sources": [],
+  "docs": []
 }

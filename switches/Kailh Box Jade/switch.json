@@ -11,7 +11,7 @@
     "preTravel": 1.8,
     "totalTravel": 3.6,
     "spring": "",
-    "stem": "Box, gruby click bar",
+    "stem": "Box, thick click bar",
     "housing": "",
     "pins": null,
     "lifespan": ""
@@ -19,5 +19,6 @@
   "notes": "",
   "sources": [
     "https://kbd.news/switch/Kailh-Box-Jade-365.html"
-  ]
+  ],
+  "docs": []
 }

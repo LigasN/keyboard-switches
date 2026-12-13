@@ -10,14 +10,15 @@
     "bottomOutForce": 42,
     "preTravel": 2.0,
     "totalTravel": 3.6,
-    "spring": "21 mm, jednostopniowa",
+    "spring": "21 mm, single-stage",
     "stem": "",
     "housing": "",
     "pins": 5,
     "lifespan": ""
   },
-  "notes": "Oryginalne NuPhy, smarowane fabrycznie.",
+  "notes": "Genuine NuPhy, factory lubed.",
   "sources": [
     "https://www.nuphy.com/products/nuphy-mint-switches"
-  ]
+  ],
+  "docs": []
 }
