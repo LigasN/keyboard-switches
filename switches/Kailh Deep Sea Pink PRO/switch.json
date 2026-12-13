@@ -3,7 +3,7 @@
   "manufacturer": "Kailh",
   "type": "linear",
   "silent": true,
-  "order": 3,
+  "order": 99,
   "specs": {
     "actuationForce": 37,
     "tactileForce": null,
